@@ -57,6 +57,10 @@
     display:flex;align-items:center;justify-content:center;transition:background .15s,border-color .15s}
   .slot.over{background:var(--gold-l);border-color:var(--gold)}
   .slot .chip{width:100%;height:100%}
+  .chip{white-space:nowrap;line-height:1}
+  .chip.long{font-size:calc(var(--cs) * .4);letter-spacing:-.02em}
+  .slot .chip.long{font-size:calc(var(--cs) * .38)}
+  .hc{white-space:nowrap}
   .slots.ok .slot{border-color:var(--ok);background:#e8f7ee}
   .slots.ng .slot{border-color:var(--ng);background:#fdeceb;animation:shake .35s}
   @keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
@@ -336,7 +340,7 @@ function setMsg(t,c){ const m=$("msg"); m.textContent=t; m.className="msg "+(c||
 /* ===== 描画 ===== */
 function chipEl(id){
   const c=cur.chips[id]; const d=document.createElement("div");
-  d.className="chip"; d.dataset.id=id; d.textContent=c.text;
+  d.className="chip"+(c.text.length>1?" long":""); d.dataset.id=id; d.textContent=c.text;
   d.addEventListener("pointerdown",onDown);
   return d;
 }
