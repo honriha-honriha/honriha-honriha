@@ -2,1113 +2,532 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
-<title>ひらがな たんごならべ</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>音韻配列トレーニング</title>
 <style>
   :root{
-    --paper:#F7F1E3;
-    --paper-line: rgba(34,49,79,0.06);
-    --ink:#22314F;
-    --ink-soft:#5A6B8C;
-    --hanko:#B3312C;
-    --hanko-deep:#8E2620;
-    --gold:#C7A34C;
-    --gold-soft:#E8D9AE;
-    --ok:#4C7A5B;
-    --card:#FFFDF8;
-    --radius: 14px;
+    --teal:#1f7a7a; --teal-d:#155a5a; --teal-l:#e3f1f0;
+    --gold:#e0a526; --gold-l:#fff4d6;
+    --slate:#334155; --slate-l:#e2e8f0;
+    --ok:#2e9e5b; --ng:#d9534f;
+    --bg:#f4f7f6; --card:#ffffff;
+    --cs:clamp(54px, 11vw, 88px);
   }
-  *{box-sizing:border-box;}
-  html,body{margin:0;padding:0;}
-  body{
-    background-color:var(--paper);
-    background-image:
-      repeating-linear-gradient(0deg, var(--paper-line) 0px, var(--paper-line) 1px, transparent 1px, transparent 28px),
-      repeating-linear-gradient(90deg, var(--paper-line) 0px, var(--paper-line) 1px, transparent 1px, transparent 28px);
-    color:var(--ink);
-    font-family:'Noto Sans JP', sans-serif;
-    min-height:100vh;
-    padding:20px 14px 60px;
-  }
-  h1,h2,.big-char{font-family:'Zen Maru Gothic', sans-serif;}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--slate);
+    font-family:-apple-system,"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;
+    -webkit-user-select:none;user-select:none}
+  button{font-family:inherit;cursor:pointer}
+  .screen{display:none;min-height:100%;padding:16px;max-width:1100px;margin:0 auto}
+  .screen.active{display:block}
 
-  .wrap{max-width:640px;margin:0 auto;}
+  /* ---- setup ---- */
+  h1{font-size:clamp(22px,4vw,30px);margin:8px 0 4px;color:var(--teal-d)}
+  .sub{margin:0 0 16px;color:#64748b;font-size:15px}
+  .card{background:var(--card);border-radius:18px;padding:18px 20px;margin-bottom:14px;box-shadow:0 2px 8px rgba(51,65,85,.08)}
+  .card h2{margin:0 0 10px;font-size:17px;color:var(--slate)}
+  .opts{display:flex;flex-wrap:wrap;gap:10px}
+  .opt{position:relative}
+  .opt input{position:absolute;opacity:0;pointer-events:none}
+  .opt span{display:inline-block;min-width:76px;text-align:center;padding:14px 18px;border-radius:14px;
+    border:2px solid var(--slate-l);background:#fff;font-size:18px;font-weight:600}
+  .opt input:checked + span{background:var(--teal);border-color:var(--teal);color:#fff}
+  .note{font-size:13px;color:#64748b;margin:8px 0 0}
+  .big-btn{display:block;width:100%;padding:20px;font-size:24px;font-weight:700;border:none;border-radius:18px;
+    background:var(--gold);color:#3b2a00;box-shadow:0 4px 0 #b88410;margin-top:8px}
+  .big-btn:active{transform:translateY(3px);box-shadow:0 1px 0 #b88410}
 
-  header{text-align:center;margin-bottom:18px;}
-  header h1{
-    font-size:26px;
-    font-weight:900;
-    margin:0 0 4px;
-    letter-spacing:.02em;
-    color:var(--ink);
-  }
-  header .sub{
-    font-size:13px;
-    color:var(--ink-soft);
-    margin:0;
-  }
+  /* ---- play ---- */
+  .topbar{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+  .progress{flex:1;height:14px;background:var(--slate-l);border-radius:8px;overflow:hidden}
+  .progress i{display:block;height:100%;width:0;background:var(--teal);transition:width .3s}
+  .count{font-weight:700;min-width:64px;text-align:right}
+  .quit{border:2px solid var(--slate-l);background:#fff;border-radius:12px;padding:8px 14px;font-size:15px;color:var(--slate)}
+  .play{display:grid;grid-template-columns:1fr 300px;gap:16px;align-items:start}
+  .stage{background:var(--card);border-radius:20px;padding:16px;box-shadow:0 2px 8px rgba(51,65,85,.08);text-align:center}
+  .pic-wrap{position:relative;display:inline-block}
+  .pic{font-size:clamp(96px,20vw,160px);line-height:1.1;
+    font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+  .speak{position:absolute;right:-56px;bottom:6px;width:46px;height:46px;border-radius:50%;border:none;
+    background:var(--teal-l);font-size:22px}
+  .speak:active{background:var(--teal);}
+  .slots{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin:12px 0 8px;min-height:var(--cs)}
+  .slot{width:var(--cs);height:var(--cs);border:3px dashed #9fb4b4;border-radius:14px;background:#f8fbfb;
+    display:flex;align-items:center;justify-content:center;transition:background .15s,border-color .15s}
+  .slot.over{background:var(--gold-l);border-color:var(--gold)}
+  .slot .chip{width:100%;height:100%}
+  .slots.ok .slot{border-color:var(--ok);background:#e8f7ee}
+  .slots.ng .slot{border-color:var(--ng);background:#fdeceb;animation:shake .35s}
+  @keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+  .msg{height:34px;font-size:22px;font-weight:700;margin:2px 0}
+  .msg.ok{color:var(--ok)} .msg.ng{color:var(--ng)}
+  .tray{display:flex;justify-content:center;flex-wrap:wrap;gap:12px;padding:14px 8px;margin-top:4px;
+    background:var(--teal-l);border-radius:16px;min-height:calc(var(--cs) + 28px)}
+  .chip{min-width:var(--cs);height:var(--cs);padding:0 10px;border-radius:14px;background:var(--teal);color:#fff;
+    font-size:calc(var(--cs) * .52);font-weight:700;display:flex;align-items:center;justify-content:center;
+    box-shadow:0 4px 0 var(--teal-d);touch-action:none;cursor:grab}
+  .slot .chip{box-shadow:none;min-width:0;padding:0}
+  .chip.dragging{opacity:.25}
+  .ghost{position:fixed;z-index:999;pointer-events:none;transform:translate(-50%,-50%) scale(1.1);
+    opacity:.92;box-shadow:0 8px 18px rgba(0,0,0,.28)}
+  .actions{display:flex;justify-content:center;gap:12px;margin-top:14px}
+  .btn{padding:16px 28px;border-radius:16px;border:none;font-size:20px;font-weight:700}
+  .btn.go{background:var(--gold);color:#3b2a00;box-shadow:0 4px 0 #b88410;min-width:180px}
+  .btn.go:disabled{background:var(--slate-l);color:#94a3b8;box-shadow:none}
+  .btn.sub{background:#fff;border:2px solid var(--slate-l);color:var(--slate)}
 
-  .mode-select{
-    display:grid;
-    grid-template-columns:1fr 1fr;
-    gap:10px;
-    margin-bottom:16px;
-  }
-  .mode-btn{
-    font-family:'Zen Maru Gothic', sans-serif;
-    font-weight:700;
-    font-size:15px;
-    padding:14px 8px;
-    border-radius:var(--radius);
-    border:2px solid transparent;
-    background:var(--card);
-    color:var(--ink-soft);
-    cursor:pointer;
-    box-shadow:0 1px 2px rgba(34,49,79,0.08);
-    transition:transform .15s ease, border-color .15s ease, color .15s ease;
-  }
-  .mode-btn small{display:block;font-family:'Noto Sans JP';font-weight:400;font-size:11px;margin-top:3px;}
-  .mode-btn.active{
-    border-color:var(--hanko);
-    color:var(--hanko-deep);
-    transform:translateY(-1px);
-  }
-  .mode-btn:active{transform:scale(0.97);}
+  /* hint panel */
+  .hint{background:var(--card);border-radius:20px;padding:14px;box-shadow:0 2px 8px rgba(51,65,85,.08)}
+  .hint-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:8px}
+  .hint-head b{font-size:17px}
+  .seg{display:flex;border:2px solid var(--slate-l);border-radius:12px;overflow:hidden}
+  .seg button{border:none;background:#fff;padding:8px 10px;font-size:14px;font-weight:600;color:var(--slate)}
+  .seg button.on{background:var(--gold);color:#3b2a00}
+  .hint-row{display:flex;align-items:center;gap:8px;padding:10px;margin-bottom:8px;border:2px solid var(--slate-l);
+    border-radius:14px;background:#fcfdfd}
+  .hint-row .no{width:26px;height:26px;border-radius:50%;background:var(--slate);color:#fff;font-size:14px;
+    display:flex;align-items:center;justify-content:center;flex:none;font-weight:700}
+  .hint-chips{display:flex;gap:6px;flex-wrap:wrap}
+  .hc{min-width:42px;height:42px;padding:0 6px;border-radius:10px;background:var(--gold-l);border:2px solid var(--gold);
+    font-size:22px;font-weight:700;display:flex;align-items:center;justify-content:center;color:#5b4100}
+  .hint-empty{color:#94a3b8;text-align:center;padding:26px 8px;font-size:16px}
+  .hint-cap{font-size:13px;color:#64748b;margin:0 0 8px}
 
-  .cat-select{
-    display:flex;
-    flex-wrap:wrap;
-    gap:8px;
-    justify-content:center;
-    margin-bottom:18px;
-  }
-  .chip{
-    font-family:'Zen Maru Gothic';
-    font-weight:700;
-    font-size:14px;
-    padding:7px 14px;
-    border-radius:999px;
-    border:1.5px solid var(--gold-soft);
-    background:var(--card);
-    color:var(--ink);
-    cursor:pointer;
-  }
-  .chip.active{
-    background:var(--gold);
-    border-color:var(--gold);
-    color:#fff;
-  }
-
-  .panel{
-    background:var(--card);
-    border-radius:20px;
-    padding:22px 14px 22px;
-    box-shadow:0 2px 10px rgba(34,49,79,0.07);
-    position:relative;
-    overflow:hidden;
+  @media (max-width:760px){
+    .play{grid-template-columns:1fr}
+    .speak{right:-52px}
   }
 
-  .hint{
-    text-align:center;
-    margin-bottom:14px;
-  }
-  .hint .cat-tag{
-    display:inline-block;
-    font-size:11px;
-    color:var(--gold);
-    border:1px solid var(--gold-soft);
-    padding:2px 10px;
-    border-radius:999px;
-    margin-bottom:10px;
-  }
-  .illustration{
-    width:150px;
-    height:150px;
-    border-radius:50%;
-    margin:0 auto;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    box-shadow:inset 0 0 0 3px rgba(255,255,255,0.5);
-  }
-  .illustration .emoji-display{
-    font-size:76px;
-    line-height:1;
-  }
-
-  .hint-row{
-    display:flex;
-    justify-content:center;
-  }
-  .board-row{
-    display:flex;
-    justify-content:center;
-  }
-  .illustration-wrap, .board-wrap{
-    position:relative;
-    display:inline-flex;
-    align-items:center;
-  }
-  .speaker-btn.illust-speaker{
-    position:absolute;
-    right:100%;
-    top:50%;
-    transform:translateY(-50%);
-    margin-right:12px;
-  }
-  .board-wrap{
-    max-width:calc(100% - 116px);
-  }
-  .speaker-btn.illust-speaker:active{
-    transform:translateY(-50%) scale(0.92);
-  }
-
-  @media (max-width: 480px){
-    .board-row{
-      flex-direction:column;
-      gap:8px;
-    }
-    .board-wrap{
-      flex-direction:column;
-      max-width:100%;
-      width:100%;
-    }
-    .board-row .speaker-btn.illust-speaker{
-      position:static;
-      transform:none;
-      margin:0;
-    }
-    .board-row .speaker-btn.illust-speaker:active{
-      transform:scale(0.92);
-    }
-    .board .cell, .bank .tile{
-      width:42px;
-      height:42px;
-      font-size:19px;
-    }
-    .board{
-      gap:5px;
-    }
-    .bank{
-      gap:6px;
-    }
-  }
-  .speaker-btn{
-    width:46px;
-    height:46px;
-    border-radius:50%;
-    border:2px solid var(--gold);
-    background:var(--card);
-    color:var(--hanko-deep);
-    font-size:20px;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    cursor:pointer;
-    flex-shrink:0;
-    box-shadow:0 1px 4px rgba(34,49,79,0.15);
-  }
-  .speaker-btn:active{transform:scale(0.92);}
-
-  .progress{
-    text-align:center;
-    font-size:13px;
-    color:var(--ink-soft);
-    margin-bottom:16px;
-    font-weight:500;
-  }
-  .progress b{color:var(--hanko-deep);}
-
-  .board{
-    display:flex;
-    gap:6px;
-    justify-content:center;
-    margin:0 auto 18px;
-    flex-wrap:wrap;
-  }
-  .cell{
-    width:52px;
-    height:52px;
-    border:2px solid var(--gold-soft);
-    border-radius:10px;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    font-size:24px;
-    font-weight:700;
-    color:var(--ink);
-    background:#fff;
-    position:relative;
-    transition:border-color .15s ease, background .15s ease;
-  }
-  .cell.filled{cursor:grab;border-color:var(--ink-soft);touch-action:none;}
-  .cell.drop-hover{border-color:var(--hanko);background:#FFF4E8;}
-  .cell.dragging-source{opacity:0.3;}
-  .cell.correct{
-    border-color:var(--ok);
-    background:#EFF6F1;
-    color:var(--ok);
-  }
-  .cell.wrong{
-    border-color:var(--hanko);
-    background:#FBEBEA;
-    color:var(--hanko-deep);
-  }
-
-  .bank-label{
-    text-align:center;
-    font-size:12px;
-    color:var(--ink-soft);
-    margin-bottom:8px;
-  }
-  .bank{
-    display:flex;
-    flex-wrap:wrap;
-    gap:8px;
-    justify-content:center;
-    min-height:52px;
-    padding:8px;
-    border-radius:12px;
-    background:var(--paper);
-  }
-  .tile{
-    width:46px;
-    height:46px;
-    border-radius:10px;
-    border:2px solid var(--ink);
-    background:#fff;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    font-size:20px;
-    font-weight:700;
-    color:var(--ink);
-    cursor:grab;
-    touch-action:none;
-    transition:transform .1s ease, opacity .1s ease;
-  }
-  .tile.dragging-source{opacity:0.3;}
-  .drag-ghost{
-    position:fixed;
-    pointer-events:none;
-    z-index:9999;
-    opacity:0.9;
-    transform:scale(1.1);
-    box-shadow:0 4px 12px rgba(34,49,79,0.3);
-  }
-  .tile:active{transform:scale(0.92);}
-
-  .actions{
-    display:flex;
-    gap:10px;
-    justify-content:center;
-    margin-top:18px;
-    flex-wrap:wrap;
-  }
-  .action-btn{
-    font-family:'Zen Maru Gothic';
-    font-weight:700;
-    font-size:14px;
-    padding:10px 18px;
-    border-radius:999px;
-    border:none;
-    cursor:pointer;
-  }
-  .action-btn.primary{background:var(--hanko);color:#fff;}
-  .action-btn.secondary{background:transparent;color:var(--ink-soft);border:1.5px solid var(--gold-soft);}
-  .action-btn.next{background:var(--ok);color:#fff; display:none;}
-  .action-btn:active{transform:scale(0.96);}
-
-  .stamp-overlay{
-    position:absolute;
-    top:10px;
-    right:10px;
-    display:flex;
-    pointer-events:none;
-    opacity:0;
-    z-index:6;
-  }
-  .stamp-overlay.show{
-    animation:stampIn .5s ease forwards;
-  }
-  .stamp{
-    width:88px;
-    height:88px;
-    border-radius:50%;
-    border:5px solid var(--hanko);
-    color:var(--hanko);
-    font-family:'Zen Maru Gothic';
-    font-weight:900;
-    font-size:12px;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    text-align:center;
-    background:rgba(255,253,248,0.95);
-    transform:rotate(-10deg);
-    box-shadow:0 0 0 3px rgba(179,49,44,0.15);
-  }
-  @keyframes stampIn{
-    0%{opacity:0; transform:scale(1.6) rotate(-8deg);}
-    60%{opacity:1; transform:scale(0.95) rotate(-8deg);}
-    80%{transform:scale(1.05) rotate(-8deg);}
-    100%{opacity:1; transform:scale(1) rotate(-8deg);}
-  }
-  @media (prefers-reduced-motion: reduce){
-    .stamp-overlay.show{animation:none; opacity:1;}
-    .tile, .mode-btn, .action-btn{transition:none;}
-  }
-
-  footer{
-    text-align:center;
-    font-size:11px;
-    color:var(--ink-soft);
-    margin-top:24px;
-    opacity:.7;
-  }
+  /* ---- result ---- */
+  .score{font-size:clamp(34px,8vw,56px);font-weight:800;color:var(--teal-d);margin:4px 0}
+  .stats{display:flex;flex-wrap:wrap;gap:12px;margin:8px 0 14px}
+  .stat{background:var(--teal-l);border-radius:14px;padding:10px 16px;font-size:16px}
+  .stat b{font-size:22px;display:block}
+  table{width:100%;border-collapse:collapse;font-size:17px}
+  th,td{padding:8px 6px;border-bottom:1px solid var(--slate-l);text-align:left}
+  td.e{font-size:26px;font-family:"Apple Color Emoji","Segoe UI Emoji",sans-serif}
+  .mark{font-weight:700}
+  .mark.ok{color:var(--ok)} .mark.ng{color:var(--ng)}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <h1>ひらがな たんごならべ</h1>
-    <p class="sub">バラバラの文字から ことばを つくろう</p>
-  </header>
 
-  <div class="mode-select">
-    <button class="mode-btn active" id="modeLessonBtn">レッスンモード<small>カテゴリーごとに練習</small></button>
-    <button class="mode-btn" id="modeRandomBtn">ランダムモード<small>すべてのことば</small></button>
+<!-- ============ 設定 ============ -->
+<div id="setup" class="screen active">
+  <h1>音韻配列トレーニング</h1>
+  <p class="sub">絵を見て、文字チップを正しい順番にならべよう</p>
+
+  <div class="card">
+    <h2>モーラ数（文字の数）</h2>
+    <div class="opts" id="o-mora"></div>
+    <p class="note">複数選べます</p>
   </div>
-
-  <div class="cat-select" id="catSelect"></div>
-
-  <div class="panel" id="panel">
-    <div class="stamp-overlay" id="stampOverlay"><div class="stamp">よく<br>できました</div></div>
-    <div class="hint">
-      <div class="cat-tag" id="catTag"></div>
-      <div class="hint-row">
-        <div class="illustration-wrap">
-          <button class="speaker-btn illust-speaker" id="speakerBtn" aria-label="こたえの読み上げ">🔊</button>
-          <div class="illustration" id="illustration"></div>
-        </div>
-      </div>
-    </div>
-    <div class="progress" id="progress"></div>
-    <div class="board-row">
-      <div class="board-wrap">
-        <button class="speaker-btn illust-speaker" id="speakerBtn2" aria-label="ならべた文字の読み上げ">🔊</button>
-        <div class="board" id="board"></div>
-      </div>
-    </div>
-    <div class="bank-label">タイルをドラッグして順番にならべよう</div>
-    <div class="bank" id="bank"></div>
-    <div class="actions">
-      <button class="action-btn secondary" id="shuffleBtn">元に戻す</button>
-      <button class="action-btn primary" id="checkBtn">答え合わせ</button>
-      <button class="action-btn next" id="nextBtn">つぎのことば →</button>
-    </div>
+  <div class="card">
+    <h2>ヒント</h2>
+    <div class="opts" id="o-hint"></div>
+    <div class="opts" id="o-htype" style="margin-top:10px"></div>
+    <p class="note">3つ：1つが正解、2つはダミー（並び順はランダム）。ダミーは「語頭音が同じ」（最初の1文字は正解と同じで、残りをバラバラ）か「完全バラバラ」から選べます。練習中も右側で切り替えられます。</p>
   </div>
-
-  <footer>タイルをドラッグして配置 → マスの外に出すと戻せます</footer>
+  <div class="card">
+    <h2>問題数</h2>
+    <div class="opts" id="o-num"></div>
+  </div>
+  <div class="card">
+    <h2>音声</h2>
+    <div class="opts" id="o-voice"></div>
+    <div class="opts" id="o-rate" style="margin-top:10px"></div>
+    <div class="opts" id="o-chipvoice" style="margin-top:10px"></div>
+    <p class="note">「自動」は出題時に単語を読み上げます。絵の横の 🔊 でいつでも聞けます。</p>
+  </div>
+  <button class="big-btn" id="start">はじめる</button>
 </div>
 
+<!-- ============ 練習 ============ -->
+<div id="play" class="screen">
+  <div class="topbar">
+    <button class="quit" id="quit">やめる</button>
+    <div class="progress"><i id="bar"></i></div>
+    <div class="count" id="count">1 / 10</div>
+  </div>
+  <div class="play">
+    <div class="stage">
+      <div class="pic-wrap">
+        <div class="pic" id="pic"></div>
+        <button class="speak" id="speak" aria-label="読み上げ">🔊</button>
+      </div>
+      <div class="slots" id="slots"></div>
+      <div class="msg" id="msg"></div>
+      <div class="tray" id="tray"></div>
+      <div class="actions">
+        <button class="btn sub" id="reset">やりなおし</button>
+        <button class="btn go" id="check" disabled>できた！</button>
+      </div>
+    </div>
+    <aside class="hint">
+      <div class="hint-head">
+        <b>ヒント</b>
+        <div class="seg" id="hintSeg">
+          <button data-h="0">なし</button><button data-h="1">1つ</button><button data-h="3">3つ</button>
+        </div>
+      </div>
+      <div id="hintBody"></div>
+    </aside>
+  </div>
+</div>
+
+<!-- ============ 結果 ============ -->
+<div id="result" class="screen">
+  <h1>おつかれさまでした</h1>
+  <div class="card">
+    <div class="score" id="rScore"></div>
+    <div class="stats" id="rStats"></div>
+    <table id="rTable"></table>
+  </div>
+  <button class="big-btn" id="again">おなじ設定でもういちど</button>
+  <button class="big-btn" id="back" style="background:#fff;color:var(--slate);box-shadow:0 4px 0 var(--slate-l);border:2px solid var(--slate-l)">設定にもどる</button>
+</div>
 
 <script>
-const EMOJI = {
-  'ねこ': '🐱',
-  'いぬ': '🐶',
-  'うさぎ': '🐰',
-  'ぞう': '🐘',
-  'きりん': '🦒',
-  'さる': '🐒',
-  'とり': '🐦',
-  'くま': '🐻',
-  'とら': '🐯',
-  'ぱんだ': '🐼',
-  'かえる': '🐸',
-  'ひつじ': '🐑',
-  'ぶた': '🐷',
-  'うし': '🐮',
-  'うま': '🐴',
-  'にわとり': '🐓',
-  'ふくろう': '🦉',
-  'りんご': '🍎',
-  'ばなな': '🍌',
-  'ぱん': '🍞',
-  'たまご': '🥚',
-  'みかん': '🍊',
-  'すいか': '🍉',
-  'おにぎり': '🍙',
-  'おでん': '🍢',
-  'いちご': '🍓',
-  'あいす': '🍦',
-  'もも': '🍑',
-  'ぶどう': '🍇',
-  'さくらんぼ': '🍒',
-  'にんじん': '🥕',
-  'おすし': '🍣',
-  'やきいも': '🍠',
-  'くり': '🌰',
-  'くるま': '🚗',
-  'でんしゃ': '🚃',
-  'ひこうき': '✈️',
-  'じてんしゃ': '🚲',
-  'ふね': '🚢',
-  'ろけっと': '🚀',
-  'きゅうきゅうしゃ': '🚑',
-  'しょうぼうしゃ': '🚒',
-  'いす': '🪑',
-  'まど': '🪟',
-  'かばん': '🎒',
-  'とけい': '⏰',
-  'ほん': '📖',
-  'かさ': '☂️',
-  'めがね': '👓',
-  'かめら': '📷',
-  'かがみ': '🪞',
-  'くつした': '🧦',
-  'てぶくろ': '🧤',
-  'ぼうし': '🎩',
-  'かぎ': '🔑',
-  'はさみ': '✂️',
-  'えんぴつ': '✏️',
-  'くじら': '🐳',
-  'さかな': '🐟',
-  'たこ': '🐙',
-  'かに': '🦀',
-  'えび': '🦐',
-  'いるか': '🐬',
-  'め': '👁️',
-  'みみ': '👂',
-  'はな': '👃',
-  'くち': '👄',
-  'て': '✋',
-  'あし': '🦶',
-  'たいよう': '☀️',
-  'つき': '🌙',
-  'ほし': '⭐',
-  'くも': '☁️',
-  'あめ': '🌧️',
-  'ゆき': '❄️',
-  'にじ': '🌈',
-  'やま': '⛰️',
-  'うみ': '🌊',
-  'あり': '🐜',
-  'はち': '🐝',
-  'ちょう': '🦋',
-  'かぶとむし': '🪲',
-  'ぴーまん': '🫑',
-  'とまと': '🍅',
-  'あぼかど': '🥑',
-  'なす': '🍆',
-  'じゃがいも': '🥔',
-  'とうもろこし': '🌽',
-  'とうがらし': '🌶️',
-  'ぶろっこりー': '🥦',
-  'たまねぎ': '🧅',
-  'れもん': '🍋',
-  'ぱいなっぷる': '🍍',
-  'めろん': '🍈',
-  'ちーず': '🧀',
-  'はんばーがー': '🍔',
-  'ぴざ': '🍕',
-  'ほっとどっぐ': '🌭',
-  'せんべい': '🍘',
-  'ぽっぷこーん': '🍿',
-  'ごはん': '🍚',
-  'かれー': '🍛',
-  'だんご': '🍡',
-  'どーなつ': '🍩',
-  'けーき': '🍰',
-  'ちょこ': '🍫',
-  'ぷりん': '🍮',
-  'きゃんでぃ': '🍭',
-  'びーる': '🍺',
-  'こーひー': '☕',
-  'はし': '🥢',
-  'すぷーん': '🥄',
-  'ほうちょう': '🔪',
-  'ねずみ': '🐁',
-  'らいおん': '🦁',
-  'ぺんぎん': '🐧',
-  'ふらみんご': '🦩',
-  'てんとうむし': '🐞',
-  'さくら': '🌸',
-  'ひまわり': '🌻',
-  'ちゅーりっぷ': '🌷',
-  'さぼてん': '🌵',
-  'きのこ': '🍄',
-  'さっかー': '⚽',
-  'やきゅう': '⚾',
-  'ばすけ': '🏀',
-  'あめふと': '🏈',
-  'てにす': '🎾',
-  'ぼうりんぐ': '🎳',
-  'たっきゅう': '🏓',
-  'さいころ': '🎲',
-  'きゃっぷ': '🧢',
-  'ゆびわ': '💍',
-  'すず': '🔔',
-  'まいく': '🎤',
-  'らじお': '📻',
-  'でんわ': '☎️',
-  'そろばん': '🧮',
-  'てれび': '📺',
-  'ろうそく': '🕯️',
-  'でんきゅう': '💡',
-  'ものさし': '📏',
-  'ごみばこ': '🗑️',
-  'とんかち': '🔨',
-  'ぶーめらん': '🪃',
-  'のこぎり': '🪚',
-  'どらいばー': '🪛',
-  'じしゃく': '🧲',
-  'はしご': '🪜',
-  'すこっぷ': '🪏',
-  'ぼうえんきょう': '🔭',
-  'ちゅうしゃき': '💉',
-  'くすり': '💊',
-  'ばんそうこう': '🩹',
-  'どあ': '🚪',
-  'べっど': '🛏️',
-  'かみそり': '🪒',
-  'ほうき': '🧹',
-  'といれっとぺーぱー': '🧻',
-  'ばけつ': '🪣',
-  'せっけん': '🧼',
-  'はぶらし': '🪥',
-  'すぽんじ': '🧽',
-  'たばこ': '🚬',
-  'けいば': '🏇',
-  'すきー': '⛷️',
-  'おんせん': '♨️',
-  'てんと': '⛺',
-  'しんかんせん': '🚅',
-  'ばす': '🚌',
-  'ぱとかー': '🚓',
-  'たくしー': '🚕',
-  'ばいく': '🏍️',
-  'くるまいす': '🦽',
-  'へりこぷたー': '🚁',
-  'しんごう': '🚥',
-  'うでどけい': '⌚',
-};
-
-const CATEGORIES = [
-  {key:'animal', label:'どうぶつ', bg:'#F3E3C9', words:[
-    {word:'ねこ', meaning:'cat'},
-    {word:'いぬ', meaning:'dog'},
-    {word:'うさぎ', meaning:'rabbit'},
-    {word:'ぞう', meaning:'elephant'},
-    {word:'きりん', meaning:'giraffe'},
-    {word:'さる', meaning:'monkey'},
-    {word:'とり', meaning:'bird'},
-    {word:'くま', meaning:'bear'},
-    {word:'とら', meaning:'tiger'},
-    {word:'ぱんだ', meaning:'panda'},
-    {word:'かえる', meaning:'frog'},
-    {word:'ひつじ', meaning:'sheep'},
-    {word:'ぶた', meaning:'pig'},
-    {word:'うし', meaning:'cow'},
-    {word:'うま', meaning:'horse'},
-    {word:'にわとり', meaning:'chicken'},
-    {word:'ふくろう', meaning:'owl'},
-    {word:'ねずみ', meaning:'mouse'},
-    {word:'らいおん', meaning:'lion'},
-    {word:'ぺんぎん', meaning:'penguin'},
-    {word:'ふらみんご', meaning:'flamingo'},
-    {word:'てんとうむし', meaning:'ladybug'},
-  ]},
-  {key:'food', label:'たべもの', bg:'#FBE3D0', words:[
-    {word:'りんご', meaning:'apple'},
-    {word:'ばなな', meaning:'banana'},
-    {word:'ぱん', meaning:'bread'},
-    {word:'たまご', meaning:'egg'},
-    {word:'みかん', meaning:'mandarin orange'},
-    {word:'すいか', meaning:'watermelon'},
-    {word:'おにぎり', meaning:'rice ball'},
-    {word:'おでん', meaning:'oden'},
-    {word:'いちご', meaning:'strawberry'},
-    {word:'あいす', meaning:'ice cream'},
-    {word:'もも', meaning:'peach'},
-    {word:'ぶどう', meaning:'grape'},
-    {word:'さくらんぼ', meaning:'cherry'},
-    {word:'にんじん', meaning:'carrot'},
-    {word:'おすし', meaning:'sushi'},
-    {word:'やきいも', meaning:'roasted sweet potato'},
-    {word:'くり', meaning:'chestnut'},
-    {word:'れもん', meaning:'lemon'},
-    {word:'ぱいなっぷる', meaning:'pineapple'},
-    {word:'めろん', meaning:'melon'},
-  ]},
-  {key:'vehicle', label:'のりもの', bg:'#DCEAF0', words:[
-    {word:'くるま', meaning:'car'},
-    {word:'でんしゃ', meaning:'train'},
-    {word:'ひこうき', meaning:'airplane'},
-    {word:'じてんしゃ', meaning:'bicycle'},
-    {word:'ふね', meaning:'ship'},
-    {word:'ろけっと', meaning:'rocket'},
-    {word:'きゅうきゅうしゃ', meaning:'ambulance'},
-    {word:'しょうぼうしゃ', meaning:'fire engine'},
-    {word:'しんかんせん', meaning:'bullet train'},
-    {word:'ばす', meaning:'bus'},
-    {word:'ぱとかー', meaning:'police car'},
-    {word:'たくしー', meaning:'taxi'},
-    {word:'ばいく', meaning:'motorcycle'},
-    {word:'くるまいす', meaning:'wheelchair'},
-    {word:'へりこぷたー', meaning:'helicopter'},
-  ]},
-  {key:'home', label:'いえのもの', bg:'#E7E6D8', words:[
-    {word:'いす', meaning:'chair'},
-    {word:'まど', meaning:'window'},
-    {word:'かばん', meaning:'bag'},
-    {word:'とけい', meaning:'clock'},
-    {word:'ほん', meaning:'book'},
-    {word:'かさ', meaning:'umbrella'},
-    {word:'めがね', meaning:'glasses'},
-    {word:'かめら', meaning:'camera'},
-    {word:'かがみ', meaning:'mirror'},
-    {word:'くつした', meaning:'socks'},
-    {word:'てぶくろ', meaning:'gloves'},
-    {word:'ぼうし', meaning:'hat'},
-    {word:'かぎ', meaning:'key'},
-    {word:'はさみ', meaning:'scissors'},
-    {word:'えんぴつ', meaning:'pencil'},
-    {word:'きゃっぷ', meaning:'cap'},
-    {word:'ゆびわ', meaning:'ring'},
-    {word:'すず', meaning:'bell'},
-    {word:'まいく', meaning:'microphone'},
-    {word:'らじお', meaning:'radio'},
-    {word:'でんわ', meaning:'telephone'},
-    {word:'そろばん', meaning:'abacus'},
-    {word:'てれび', meaning:'TV'},
-    {word:'ろうそく', meaning:'candle'},
-    {word:'でんきゅう', meaning:'light bulb'},
-    {word:'ものさし', meaning:'ruler'},
-    {word:'ごみばこ', meaning:'trash can'},
-    {word:'どあ', meaning:'door'},
-    {word:'べっど', meaning:'bed'},
-    {word:'うでどけい', meaning:'wristwatch'},
-    {word:'しんごう', meaning:'traffic light'},
-  ]},
-  {key:'sea', label:'うみのいきもの', bg:'#D7EAE6', words:[
-    {word:'さかな', meaning:'fish'},
-    {word:'たこ', meaning:'octopus'},
-    {word:'かに', meaning:'crab'},
-    {word:'えび', meaning:'shrimp'},
-    {word:'いるか', meaning:'dolphin'},
-    {word:'くじら', meaning:'whale'},
-  ]},
-  {key:'body', label:'からだ', bg:'#F0DCE0', words:[
-    {word:'め', meaning:'eye'},
-    {word:'みみ', meaning:'ear'},
-    {word:'はな', meaning:'nose'},
-    {word:'くち', meaning:'mouth'},
-    {word:'て', meaning:'hand'},
-    {word:'あし', meaning:'foot / leg'},
-  ]},
-  {key:'nature', label:'しぜん・てんき', bg:'#E1E3F0', words:[
-    {word:'たいよう', meaning:'sun'},
-    {word:'つき', meaning:'moon'},
-    {word:'ほし', meaning:'star'},
-    {word:'くも', meaning:'cloud'},
-    {word:'あめ', meaning:'rain'},
-    {word:'ゆき', meaning:'snow'},
-    {word:'にじ', meaning:'rainbow'},
-    {word:'やま', meaning:'mountain'},
-    {word:'うみ', meaning:'sea'},
-  ]},
-  {key:'bug', label:'むし', bg:'#E6E9D3', words:[
-    {word:'あり', meaning:'ant'},
-    {word:'はち', meaning:'bee'},
-    {word:'ちょう', meaning:'butterfly'},
-    {word:'かぶとむし', meaning:'beetle'},
-  ]},
-  {key:'vegetable', label:'やさい', bg:'#DCEAD2', words:[
-    {word:'ぴーまん', meaning:'bell pepper'},
-    {word:'とまと', meaning:'tomato'},
-    {word:'あぼかど', meaning:'avocado'},
-    {word:'なす', meaning:'eggplant'},
-    {word:'じゃがいも', meaning:'potato'},
-    {word:'とうもろこし', meaning:'corn'},
-    {word:'とうがらし', meaning:'chili pepper'},
-    {word:'ぶろっこりー', meaning:'broccoli'},
-    {word:'たまねぎ', meaning:'onion'},
-  ]},
-  {key:'snack', label:'ファーストフード・おやつ', bg:'#F7D9C4', words:[
-    {word:'ちーず', meaning:'cheese'},
-    {word:'はんばーがー', meaning:'hamburger'},
-    {word:'ぴざ', meaning:'pizza'},
-    {word:'ほっとどっぐ', meaning:'hot dog'},
-    {word:'せんべい', meaning:'rice cracker'},
-    {word:'ぽっぷこーん', meaning:'popcorn'},
-    {word:'ごはん', meaning:'cooked rice'},
-    {word:'かれー', meaning:'curry rice'},
-    {word:'だんご', meaning:'dango'},
-    {word:'どーなつ', meaning:'donut'},
-    {word:'けーき', meaning:'cake'},
-    {word:'ちょこ', meaning:'chocolate'},
-    {word:'ぷりん', meaning:'pudding'},
-    {word:'きゃんでぃ', meaning:'candy'},
-  ]},
-  {key:'drink', label:'のみもの・キッチン', bg:'#E3D5C8', words:[
-    {word:'びーる', meaning:'beer'},
-    {word:'こーひー', meaning:'coffee'},
-    {word:'はし', meaning:'chopsticks'},
-    {word:'すぷーん', meaning:'spoon'},
-    {word:'ほうちょう', meaning:'kitchen knife'},
-  ]},
-  {key:'plant', label:'しょくぶつ', bg:'#F0DCEA', words:[
-    {word:'さくら', meaning:'cherry blossom'},
-    {word:'ひまわり', meaning:'sunflower'},
-    {word:'ちゅーりっぷ', meaning:'tulip'},
-    {word:'さぼてん', meaning:'cactus'},
-    {word:'きのこ', meaning:'mushroom'},
-  ]},
-  {key:'sport', label:'スポーツ', bg:'#D6E4F0', words:[
-    {word:'さっかー', meaning:'soccer'},
-    {word:'やきゅう', meaning:'baseball'},
-    {word:'ばすけ', meaning:'basketball'},
-    {word:'あめふと', meaning:'american football'},
-    {word:'てにす', meaning:'tennis'},
-    {word:'ぼうりんぐ', meaning:'bowling'},
-    {word:'たっきゅう', meaning:'table tennis'},
-    {word:'さいころ', meaning:'dice'},
-    {word:'けいば', meaning:'horse racing'},
-    {word:'すきー', meaning:'skiing'},
-  ]},
-  {key:'tool', label:'どうぐ', bg:'#EAD9C4', words:[
-    {word:'とんかち', meaning:'hammer'},
-    {word:'ぶーめらん', meaning:'boomerang'},
-    {word:'のこぎり', meaning:'saw'},
-    {word:'どらいばー', meaning:'screwdriver'},
-    {word:'じしゃく', meaning:'magnet'},
-    {word:'はしご', meaning:'ladder'},
-    {word:'すこっぷ', meaning:'shovel'},
-    {word:'ぼうえんきょう', meaning:'telescope'},
-    {word:'かみそり', meaning:'razor'},
-    {word:'ほうき', meaning:'broom'},
-    {word:'といれっとぺーぱー', meaning:'toilet paper'},
-    {word:'ばけつ', meaning:'bucket'},
-    {word:'せっけん', meaning:'soap'},
-    {word:'はぶらし', meaning:'toothbrush'},
-    {word:'すぽんじ', meaning:'sponge'},
-  ]},
-  {key:'health', label:'けんこう', bg:'#F5DCDC', words:[
-    {word:'ちゅうしゃき', meaning:'syringe'},
-    {word:'くすり', meaning:'medicine'},
-    {word:'ばんそうこう', meaning:'bandage'},
-    {word:'たばこ', meaning:'cigarette'},
-  ]},
-  {key:'outdoor', label:'あそび・おでかけ', bg:'#DDEDD9', words:[
-    {word:'おんせん', meaning:'hot spring'},
-    {word:'てんと', meaning:'tent'},
-  ]},
+/* ===== 単語データ（かな, 絵） ===== */
+const WORDS = [
+ // 2モーラ
+ ["いぬ","🐶"],["ねこ","🐱"],["さる","🐵"],["かに","🦀"],["うし","🐮"],["とり","🐦"],["くま","🐻"],["はな","🌷"],
+ ["ほし","⭐"],["つき","🌙"],["あめ","☔"],["えび","🦐"],["たこ","🐙"],["いか","🦑"],["ぞう","🐘"],["くつ","👟"],
+ ["とら","🐯"],["へび","🐍"],["かめ","🐢"],["はち","🐝"],["かぎ","🔑"],["ほん","📖"],["もも","🍑"],["なす","🍆"],
+ ["ぱん","🍞"],["ぴざ","🍕"],["ばす","🚌"],["うま","🐴"],["ぶた","🐷"],["ふね","🚢"],
+ // 3モーラ
+ ["りんご","🍎"],["みかん","🍊"],["ばなな","🍌"],["すいか","🍉"],["ぶどう","🍇"],["いちご","🍓"],["さかな","🐟"],
+ ["うさぎ","🐰"],["くるま","🚗"],["とけい","⏰"],["たまご","🥚"],["とまと","🍅"],["ぼうし","👒"],["かばん","🎒"],
+ ["でんわ","📞"],["てれび","📺"],["けーき","🍰"],["あいす","🍦"],["れもん","🍋"],["めろん","🍈"],["きゅうり","🥒"],
+ ["かぼちゃ","🎃"],["きのこ","🍄"],["ごりら","🦍"],["たぬき","🦝"],["きつね","🦊"],["ねずみ","🐭"],["ぱんだ","🐼"],
+ ["こあら","🐨"],["きりん","🦒"],["あひる","🦆"],["かえる","🐸"],["くじら","🐳"],["いるか","🐬"],["ひつじ","🐑"],
+ ["でんしゃ","🚃"],["ぼーる","⚽"],["らっぱ","🎺"],["ぎたー","🎸"],["ぴあの","🎹"],
+ // 4モーラ
+ ["にんじん","🥕"],["たまねぎ","🧅"],["ふうせん","🎈"],["ひこうき","✈️"],["らいおん","🦁"],["ぺんぎん","🐧"],
+ ["ふくろう","🦉"],["ひまわり","🌻"],["ちょうちょう","🦋"],["たいよう","☀️"],["おにぎり","🍙"],["らーめん","🍜"],
+ ["どーなつ","🍩"],["じてんしゃ","🚲"],["ろけっと","🚀"],["えんぴつ","✏️"],["おおかみ","🐺"],
+ // 5モーラ
+ ["ちょこれーと","🍫"],["ぱんけーき","🥞"],["さくらんぼ","🍒"],["かたつむり","🐌"],["ゆきだるま","⛄"]
 ];
 
-let state = {
-  mode: 'lesson',       // 'lesson' | 'random'
-  catKey: 'animal',
-  queue: [],             // shuffled list of word-entries left to play (lesson: within category, random: all)
-  current: null,         // current word entry {word, meaning, catLabel}
-  slots: [],
-  bank: [],
-  initialOrder: [],      // the shuffled order shown when the word first loaded
-  solved: false,
-};
+/* ===== モーラ分割（拗音は直前に結合、っ・ん・ーは独立） ===== */
+const SMALL = "ゃゅょぁぃぅぇぉゎ";
+function toMorae(s){
+  const out=[];
+  for(const ch of s){
+    if(SMALL.includes(ch) && out.length) out[out.length-1]+=ch;
+    else out.push(ch);
+  }
+  return out;
+}
+WORDS.forEach(w=>{ w.push(toMorae(w[0])); });
 
-const catSelect = document.getElementById('catSelect');
-const boardEl = document.getElementById('board');
-const bankEl = document.getElementById('bank');
-const progressEl = document.getElementById('progress');
-const illustrationEl = document.getElementById('illustration');
-const catTagEl = document.getElementById('catTag');
-const speakerBtn = document.getElementById('speakerBtn');
-const speakerBtn2 = document.getElementById('speakerBtn2');
-const stampOverlay = document.getElementById('stampOverlay');
-const modeLessonBtn = document.getElementById('modeLessonBtn');
-const modeRandomBtn = document.getElementById('modeRandomBtn');
-const nextBtn = document.getElementById('nextBtn');
-const checkBtn = document.getElementById('checkBtn');
-const shuffleBtn = document.getElementById('shuffleBtn');
+/* ===== 設定 ===== */
+const DEFAULTS = {morae:[3,4], hint:1, htype:"head", num:10, voice:1, rate:0.7, chipVoice:1};
+let cfg = Object.assign({}, DEFAULTS);
+try{ const s=JSON.parse(localStorage.getItem("onin_hairetsu_cfg")||"null"); if(s) cfg=Object.assign(cfg,s); }catch(e){}
+function saveCfg(){ try{ localStorage.setItem("onin_hairetsu_cfg",JSON.stringify(cfg)); }catch(e){} }
 
+const $ = id => document.getElementById(id);
+
+function mkOpts(id, name, items, isChecked, onChange, type){
+  const box=$(id); box.innerHTML="";
+  items.forEach(([val,label])=>{
+    const l=document.createElement("label"); l.className="opt";
+    const i=document.createElement("input"); i.type=type||"radio"; i.name=name; i.value=val; i.checked=isChecked(val);
+    i.addEventListener("change",()=>onChange(val,i.checked));
+    const s=document.createElement("span"); s.textContent=label;
+    l.append(i,s); box.append(l);
+  });
+}
+function buildSetup(){
+  mkOpts("o-mora","mora",[[2,"2文字"],[3,"3文字"],[4,"4文字"],[5,"5文字"]],
+    v=>cfg.morae.includes(v),
+    (v,c)=>{ const set=new Set(cfg.morae); c?set.add(v):set.delete(v);
+      if(set.size===0){ set.add(v); buildSetup(); }
+      cfg.morae=[...set].sort(); saveCfg(); },"checkbox");
+  mkOpts("o-hint","hint",[[0,"なし"],[1,"1つ（正解）"],[3,"3つ（正解＋2つ）"]],
+    v=>cfg.hint===v,(v)=>{cfg.hint=v;saveCfg();});
+  mkOpts("o-htype","htype",[["head","3つのとき：語頭音が同じ"],["random","3つのとき：完全バラバラ"]],
+    v=>cfg.htype===v,(v)=>{cfg.htype=v;saveCfg();});
+  mkOpts("o-num","num",[[5,"5問"],[10,"10問"],[15,"15問"],[20,"20問"]],
+    v=>cfg.num===v,(v)=>{cfg.num=v;saveCfg();});
+  mkOpts("o-voice","voice",[[1,"読み上げ：自動"],[0,"読み上げ：ボタンのみ"]],
+    v=>cfg.voice===v,(v)=>{cfg.voice=v;saveCfg();});
+  mkOpts("o-chipvoice","chipvoice",[[1,"文字チップ：選ぶと読む"],[0,"文字チップ：読まない"]],
+    v=>cfg.chipVoice===v,(v)=>{cfg.chipVoice=v;saveCfg();});
+  mkOpts("o-rate","rate",[[0.5,"とてもゆっくり"],[0.7,"ゆっくり"],[0.9,"ふつう"]],
+    v=>cfg.rate===v,(v)=>{cfg.rate=v;saveCfg();});
+}
+buildSetup();
+
+/* ===== ユーティリティ ===== */
+function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+function show(id){ document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("active",s.id===id)); window.scrollTo(0,0); }
 function speak(text){
-  if(!('speechSynthesis' in window)) return;
-  window.speechSynthesis.cancel();
-  const utter = new SpeechSynthesisUtterance(text);
-  utter.lang = 'ja-JP';
-  utter.rate = 0.85;
-  window.speechSynthesis.speak(utter);
+  try{
+    if(!window.speechSynthesis) return;
+    speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(text); u.lang="ja-JP"; u.rate=cfg.rate;
+    const v=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.replace("_","-").startsWith("ja"));
+    if(v) u.voice=v;
+    speechSynthesis.speak(u);
+  }catch(e){}
 }
 
-function shuffle(arr){
-  const a = arr.slice();
-  for(let i=a.length-1;i>0;i--){
-    const j = Math.floor(Math.random()*(i+1));
-    [a[i],a[j]] = [a[j],a[i]];
+/* ===== タイマー管理（やめた後に予約が動かないように） ===== */
+function later(fn,ms){ const id=sessionId; const t=setTimeout(()=>{ if(id===sessionId) fn(); },ms); timers.push(t); }
+function clearTimers(){ timers.forEach(clearTimeout); timers=[]; }
+
+/* ===== 出題 ===== */
+let qs=[], qi=0, hintMode=1, hintType="head", locked=false, startTime=0, records=[], sessionId=0, timers=[];
+let cur=null; // {word, morae, chips:[{id,text}], slots:[id|null], tray:[id], hintSets:[], attempts}
+
+function makeChips(morae){
+  const chips=morae.map((t,i)=>({id:i,text:t}));
+  const correct=morae.join("");
+  let order=shuffle(chips.map(c=>c.id));
+  for(let k=0;k<30;k++){
+    if(order.map(i=>chips[i].text).join("")!==correct) break;
+    order=shuffle(order);
   }
-  return a;
+  return {chips,order};
 }
-
-function buildCatSelect(){
-  catSelect.innerHTML = '';
-  CATEGORIES.forEach(c=>{
-    const b = document.createElement('button');
-    b.className = 'chip' + (c.key===state.catKey ? ' active':'');
-    b.textContent = c.label;
-    b.onclick = ()=>{ state.catKey = c.key; buildQueue(); startWord(); buildCatSelect(); };
-    catSelect.appendChild(b);
-  });
-}
-
-function buildQueue(){
-  if(state.mode === 'lesson'){
-    const cat = CATEGORIES.find(c=>c.key===state.catKey);
-    state.queue = shuffle(cat.words.map(w=>({...w, catLabel:cat.label, catBg:cat.bg})));
-  } else {
-    const all = [];
-    CATEGORIES.forEach(c=> c.words.forEach(w=> all.push({...w, catLabel:c.label, catBg:c.bg})));
-    state.queue = shuffle(all);
+function makeHintSets(morae,type){
+  const correct=morae.join("");
+  const seen=new Set([correct]); const dummies=[];
+  // 語頭音が同じ：先頭1文字（モーラ）を固定して残りをバラバラに
+  if(type==="head" && morae.length>=3){
+    for(let k=0;k<200 && dummies.length<2;k++){
+      const arr=[morae[0],...shuffle(morae.slice(1))]; const s=arr.join("");
+      if(!seen.has(s)){ seen.add(s); dummies.push(arr); }
+    }
   }
+  // 完全バラバラ（語頭音同じで作れない分もここで補う）
+  for(let k=0;k<200 && dummies.length<2;k++){
+    const arr=shuffle(morae); const s=arr.join("");
+    if(!seen.has(s)){ seen.add(s); dummies.push(arr); }
+  }
+  return {correct:morae.slice(), dummies};
 }
 
-function startWord(){
-  if(state.queue.length === 0) buildQueue();
-  state.current = state.queue.shift();
-  const letters = Array.from(state.current.word);
-  state.slots = letters.map(l=>({answer:l, placedChar:null, flag:null}));
-  state.initialOrder = shuffle(letters);
-  state.bank = state.initialOrder.map(c=>({char:c, used:false}));
-  state.solved = false;
-  stampOverlay.classList.remove('show');
-  nextBtn.style.display = 'none';
-  checkBtn.style.display = 'inline-block';
-  render();
+function startSession(){
+  const pool=WORDS.filter(w=>cfg.morae.includes(w[2].length));
+  qs=shuffle(pool).slice(0,Math.min(cfg.num,pool.length));
+  qi=0; records=[]; hintMode=cfg.hint; hintType=cfg.htype; startTime=Date.now(); sessionId++; clearTimers();
+  show("play"); loadQuestion();
 }
+function loadQuestion(){
+  const w=qs[qi];
+  const {chips,order}=makeChips(w[2]);
+  cur={word:w[0],emoji:w[1],morae:w[2],chips,slots:Array(w[2].length).fill(null),tray:order,
+       hs:makeHintSets(w[2],hintType),attempts:0};
+  locked=false;
+  $("pic").textContent=w[1];
+  $("count").textContent=(qi+1)+" / "+qs.length;
+  $("bar").style.width=(qi/qs.length*100)+"%";
+  setMsg("",""); $("slots").className="slots";
+  render(); renderHint();
+  if(cfg.voice===1) later(()=>speak(cur.word),250);
+}
+function setMsg(t,c){ const m=$("msg"); m.textContent=t; m.className="msg "+(c||""); }
 
+/* ===== 描画 ===== */
+function chipEl(id){
+  const c=cur.chips[id]; const d=document.createElement("div");
+  d.className="chip"; d.dataset.id=id; d.textContent=c.text;
+  d.addEventListener("pointerdown",onDown);
+  return d;
+}
 function render(){
-  catTagEl.textContent = state.current.catLabel;
-  illustrationEl.style.background = state.current.catBg;
-  illustrationEl.setAttribute('aria-label', state.current.meaning);
-  illustrationEl.innerHTML = `<span class="emoji-display">${EMOJI[state.current.word] || '❔'}</span>`;
-  renderBoard();
-  renderBank();
-  renderProgress();
-}
-
-function renderBoard(){
-  boardEl.innerHTML = '';
-  state.slots.forEach((slot, idx)=>{
-    const cell = document.createElement('div');
-    cell.className = 'cell ' + (slot.placedChar ? 'filled' : '');
-    if(slot.flag==='correct') cell.classList.add('correct');
-    if(slot.flag==='wrong') cell.classList.add('wrong');
-    cell.dataset.slot = idx;
-    cell.textContent = slot.placedChar || '';
-    if(slot.placedChar){
-      cell.onpointerdown = (e)=> startDrag(e, 'slot', idx, slot.placedChar, cell);
-    }
-    boardEl.appendChild(cell);
+  const sl=$("slots"); sl.innerHTML="";
+  cur.slots.forEach((id,i)=>{
+    const s=document.createElement("div"); s.className="slot"; s.dataset.i=i;
+    if(id!==null) s.append(chipEl(id));
+    sl.append(s);
   });
+  const tr=$("tray"); tr.innerHTML="";
+  cur.tray.forEach(id=>tr.append(chipEl(id)));
+  $("check").disabled = locked || cur.slots.some(x=>x===null);
 }
-
-function renderBank(){
-  bankEl.innerHTML = '';
-  state.bank.forEach((item, i)=>{
-    if(item.used) return;
-    const t = document.createElement('div');
-    t.className = 'tile';
-    t.textContent = item.char;
-    t.onpointerdown = (e)=> startDrag(e, 'bank', i, item.char, t);
-    bankEl.appendChild(t);
-  });
-}
-
-function renderProgress(){
-  const catLen = state.mode==='lesson'
-    ? CATEGORIES.find(c=>c.key===state.catKey).words.length
-    : CATEGORIES.reduce((s,c)=>s+c.words.length,0);
-  const done = catLen - state.queue.length; // includes current word as "in progress" count
-  progressEl.innerHTML = `<b>${done}</b> / ${catLen} ことば`;
-}
-
-let dragState = null;
-
-function startDrag(e, sourceType, sourceIndex, char, originEl){
-  if(state.solved) return;
-  if(sourceType==='bank' && state.bank[sourceIndex].used) return;
-  e.preventDefault();
-  dragState = {sourceType, sourceIndex, char};
-  const ghost = document.createElement('div');
-  ghost.className = (sourceType==='bank' ? 'tile' : 'cell filled') + ' drag-ghost';
-  ghost.textContent = char;
-  document.body.appendChild(ghost);
-  dragState.ghost = ghost;
-  positionGhost(e.clientX, e.clientY);
-  originEl.classList.add('dragging-source');
-  document.addEventListener('pointermove', onDragMove);
-  document.addEventListener('pointerup', onDragEnd, {once:true});
-}
-
-function positionGhost(x, y){
-  if(!dragState || !dragState.ghost) return;
-  const g = dragState.ghost;
-  g.style.left = (x - g.offsetWidth/2) + 'px';
-  g.style.top = (y - g.offsetHeight/2) + 'px';
-}
-
-function onDragMove(e){
-  if(!dragState) return;
-  positionGhost(e.clientX, e.clientY);
-  document.querySelectorAll('.cell.drop-hover').forEach(c=>c.classList.remove('drop-hover'));
-  const el = document.elementFromPoint(e.clientX, e.clientY);
-  const cell = el && el.closest('.cell');
-  if(cell && cell.dataset.slot !== undefined) cell.classList.add('drop-hover');
-}
-
-function onDragEnd(e){
-  document.removeEventListener('pointermove', onDragMove);
-  document.querySelectorAll('.cell.drop-hover').forEach(c=>c.classList.remove('drop-hover'));
-  if(!dragState) return;
-  const el = document.elementFromPoint(e.clientX, e.clientY);
-  const cell = el && el.closest('.cell');
-  if(cell && cell.dataset.slot !== undefined){
-    dropOnSlot(parseInt(cell.dataset.slot, 10));
-  } else if(dragState.sourceType === 'slot'){
-    returnSlotToBank(dragState.sourceIndex);
-  }
-  if(dragState.ghost) dragState.ghost.remove();
-  dragState = null;
-  render();
-}
-
-function dropOnSlot(targetIdx){
-  if(state.solved) return;
-  const { sourceType, sourceIndex } = dragState;
-  if(sourceType === 'bank'){
-    const existing = state.slots[targetIdx].placedChar;
-    if(existing){
-      const item = state.bank.find(b=>b.used && b.char===existing);
-      if(item) item.used = false;
-    }
-    const ch = state.bank[sourceIndex].char;
-    state.slots[targetIdx].placedChar = ch;
-    state.slots[targetIdx].flag = null;
-    state.bank[sourceIndex].used = true;
-    speak(ch);
-  } else if(sourceType === 'slot'){
-    if(sourceIndex === targetIdx) return;
-    const temp = state.slots[targetIdx].placedChar;
-    state.slots[targetIdx].placedChar = state.slots[sourceIndex].placedChar;
-    state.slots[targetIdx].flag = null;
-    state.slots[sourceIndex].placedChar = temp;
-    state.slots[sourceIndex].flag = null;
-    speak(state.slots[targetIdx].placedChar);
-  }
-}
-
-function returnSlotToBank(slotIdx){
-  const ch = state.slots[slotIdx].placedChar;
-  state.slots[slotIdx].placedChar = null;
-  state.slots[slotIdx].flag = null;
-  const bankItem = state.bank.find(b=>b.used && b.char===ch);
-  if(bankItem) bankItem.used = false;
-}
-
-function checkAnswers(){
-  let allCorrect = true;
-  const wrongSlots = [];
-  state.slots.forEach((s, idx)=>{
-    if(!s.placedChar){ s.flag = null; allCorrect = false; return; }
-    if(s.placedChar === s.answer){ s.flag = 'correct'; }
-    else { s.flag = 'wrong'; wrongSlots.push(idx); allCorrect = false; }
-  });
-  render();
-  if(allCorrect){
-    state.solved = true;
-    stampOverlay.classList.add('show');
-    nextBtn.style.display = 'inline-block';
-    checkBtn.style.display = 'none';
-  } else if(wrongSlots.length){
-    setTimeout(()=> returnWrongTiles(wrongSlots), 700);
-  }
-}
-
-function returnWrongTiles(slotIndices){
-  const bankRect = bankEl.getBoundingClientRect();
-  slotIndices.forEach(idx=>{
-    const cellEl = boardEl.querySelector(`[data-slot="${idx}"]`);
-    const ch = state.slots[idx].placedChar;
-    if(!cellEl || !ch) return;
-    const rect = cellEl.getBoundingClientRect();
-
-    const clone = document.createElement('div');
-    clone.className = 'tile drag-ghost';
-    clone.textContent = ch;
-    clone.style.position = 'fixed';
-    clone.style.left = rect.left + (rect.width-46)/2 + 'px';
-    clone.style.top = rect.top + (rect.height-46)/2 + 'px';
-    clone.style.transform = 'none';
-    clone.style.transition = 'left 0.8s ease, top 0.8s ease, opacity 0.8s ease';
-    document.body.appendChild(clone);
-
-    cellEl.textContent = '';
-    cellEl.classList.remove('filled','wrong');
-    delete cellEl.onpointerdown;
-    state.slots[idx].placedChar = null;
-    state.slots[idx].flag = null;
-
-    requestAnimationFrame(()=>{
-      clone.style.left = bankRect.left + 10 + 'px';
-      clone.style.top = bankRect.top + 10 + 'px';
-      clone.style.opacity = '0.4';
+function renderHint(){
+  document.querySelectorAll("#hintSeg button").forEach(b=>b.classList.toggle("on",+b.dataset.h===hintMode));
+  const body=$("hintBody"); body.innerHTML="";
+  if(hintMode===0){ body.innerHTML='<div class="hint-empty">ヒントなし</div>'; return; }
+  if(hintMode===3){
+    const sg=document.createElement("div"); sg.className="seg"; sg.style.marginBottom="10px";
+    [["head","語頭音が同じ"],["random","完全バラバラ"]].forEach(([v,l])=>{
+      const b=document.createElement("button"); b.textContent=l; b.style.flex="1";
+      if(hintType===v) b.className="on";
+      b.addEventListener("click",()=>{ if(hintType===v) return; hintType=v;
+        cur.hs=makeHintSets(cur.morae,hintType); renderHint(); });
+      sg.append(b);
     });
-    setTimeout(()=>{
-      clone.remove();
-      const bankItem = state.bank.find(b=> b.char===ch && b.used);
-      if(bankItem) bankItem.used = false;
-      render();
-    }, 820);
-  });
+    body.append(sg);
+  }
+  const mk=(arr,no)=>{
+    const r=document.createElement("div"); r.className="hint-row";
+    if(no){ const n=document.createElement("div"); n.className="no"; n.textContent=no; r.append(n); }
+    const hc=document.createElement("div"); hc.className="hint-chips";
+    arr.forEach(t=>{ const c=document.createElement("div"); c.className="hc"; c.textContent=t; hc.append(c); });
+    r.append(hc); return r;
+  };
+  if(hintMode===1){
+    const p=document.createElement("p"); p.className="hint-cap"; p.textContent="おてほん：おなじようにならべよう";
+    body.append(p, mk(cur.hs.correct));
+  }else{
+    const p=document.createElement("p"); p.className="hint-cap"; p.textContent="どれが あっているかな？";
+    body.append(p);
+    if(!cur.hs.order) cur.hs.order=shuffle([cur.hs.correct,...cur.hs.dummies]);
+    cur.hs.order.forEach((arr,i)=>body.append(mk(arr,["①","②","③"][i])));
+  }
+}
+document.querySelectorAll("#hintSeg button").forEach(b=>b.addEventListener("click",()=>{
+  hintMode=+b.dataset.h; renderHint();
+}));
+
+/* ===== 操作：タップ／ドラッグ ===== */
+let drag=null;
+function locOf(id){
+  const si=cur.slots.indexOf(id); if(si>=0) return {where:"slot",i:si};
+  return {where:"tray"};
+}
+function removeFrom(id){
+  const si=cur.slots.indexOf(id); if(si>=0) cur.slots[si]=null;
+  const ti=cur.tray.indexOf(id); if(ti>=0) cur.tray.splice(ti,1);
+}
+function returnToTray(id){ removeFrom(id); cur.tray.push(id); }
+function placeInSlot(id,i){
+  const from=locOf(id);
+  const occ=cur.slots[i];
+  if(occ===id) return;
+  removeFrom(id);
+  if(occ!==null){
+    if(from.where==="slot"){ cur.slots[from.i]=occ; }   // スロット同士は入れ替え
+    else{ cur.tray.push(occ); }
+  }
+  cur.slots[i]=id;
+}
+function onDown(e){
+  if(locked) return;
+  e.preventDefault();
+  const el=e.currentTarget;
+  drag={id:+el.dataset.id, el, sx:e.clientX, sy:e.clientY, moved:false, ghost:null, pid:e.pointerId};
+  try{ el.setPointerCapture(e.pointerId); }catch(_){}
+  el.addEventListener("pointermove",onMove);
+  el.addEventListener("pointerup",onUp);
+  el.addEventListener("pointercancel",onCancel);
+}
+function onMove(e){
+  if(!drag) return;
+  const dx=e.clientX-drag.sx, dy=e.clientY-drag.sy;
+  if(!drag.moved && Math.hypot(dx,dy)>8){
+    drag.moved=true;
+    const g=drag.el.cloneNode(true); g.classList.add("ghost");
+    g.style.width=drag.el.offsetWidth+"px"; g.style.height=drag.el.offsetHeight+"px";
+    document.body.append(g); drag.ghost=g; drag.el.classList.add("dragging");
+  }
+  if(drag.moved){
+    drag.ghost.style.left=e.clientX+"px"; drag.ghost.style.top=e.clientY+"px";
+    document.querySelectorAll(".slot.over").forEach(s=>s.classList.remove("over"));
+    const s=slotAt(e.clientX,e.clientY); if(s) s.classList.add("over");
+  }
+}
+function slotAt(x,y){
+  const els=document.elementsFromPoint(x,y);
+  for(const el of els){ const s=el.closest&&el.closest(".slot"); if(s) return s; }
+  return null;
+}
+function cleanup(){
+  if(!drag) return;
+  const el=drag.el;
+  el.removeEventListener("pointermove",onMove);
+  el.removeEventListener("pointerup",onUp);
+  el.removeEventListener("pointercancel",onCancel);
+  try{ el.releasePointerCapture(drag.pid); }catch(_){}
+  if(drag.ghost) drag.ghost.remove();
+  document.querySelectorAll(".slot.over").forEach(s=>s.classList.remove("over"));
+}
+function onCancel(){ cleanup(); drag=null; render(); }
+function onUp(e){
+  if(!drag) return;
+  const d=drag; cleanup(); drag=null;
+  if(cfg.chipVoice===1) speak(cur.chips[d.id].text);
+  if(!d.moved){                       // タップ
+    const loc=locOf(d.id);
+    if(loc.where==="tray"){
+      const empty=cur.slots.indexOf(null);
+      if(empty>=0) placeInSlot(d.id,empty);
+    }else{
+      returnToTray(d.id);
+    }
+  }else{                              // ドラッグ
+    const s=slotAt(e.clientX,e.clientY);
+    if(s) placeInSlot(d.id,+s.dataset.i);
+    else returnToTray(d.id);
+  }
+  render();
 }
 
-speakerBtn.onclick = ()=> speak(state.current.word);
-speakerBtn2.onclick = ()=>{
-  const placed = state.slots.map(s=>s.placedChar).filter(Boolean).join('');
-  if(placed) speak(placed);
-};
+/* ===== 判定 ===== */
+function resetSlots(){
+  cur.slots.forEach(id=>{ if(id!==null) cur.tray.push(id); });
+  cur.slots=cur.slots.map(()=>null);
+  // トレイを並べ直す（正解順にならないように）
+  const correct=cur.morae.join("");
+  let t=shuffle(cur.tray);
+  for(let k=0;k<30 && t.map(i=>cur.chips[i].text).join("")===correct;k++) t=shuffle(t);
+  cur.tray=t;
+}
+$("reset").addEventListener("click",()=>{ if(locked) return; resetSlots(); setMsg("",""); render(); });
+$("check").addEventListener("click",()=>{
+  if(locked) return;
+  const ans=cur.slots.map(id=>cur.chips[id].text).join("");
+  cur.attempts++;
+  locked=true; $("check").disabled=true;
+  if(ans===cur.word){
+    $("slots").className="slots ok"; setMsg("せいかい！","ok");
+    speak(cur.word);
+    records.push({word:cur.word,emoji:cur.emoji,attempts:cur.attempts});
+    later(next,2000);
+  }else{
+    $("slots").className="slots ng"; setMsg("おしい！もういちど","ng");
+    later(()=>{ locked=false; resetSlots(); $("slots").className="slots"; setMsg("",""); render(); },1400);
+  }
+});
+$("speak").addEventListener("click",()=>speak(cur?cur.word:""));
+function next(){
+  qi++;
+  if(qi>=qs.length) finish(); else loadQuestion();
+}
+$("quit").addEventListener("click",()=>{
+  sessionId++; clearTimers(); locked=true; drag=null;
+  document.querySelectorAll(".ghost").forEach(g=>g.remove());
+  try{speechSynthesis.cancel();}catch(e){}
+  show("setup");
+});
 
-shuffleBtn.onclick = ()=>{
-  state.slots.forEach(s=>{ s.placedChar=null; s.flag=null; });
-  state.bank = state.initialOrder.map(c=>({char:c, used:false}));
-  stampOverlay.classList.remove('show');
-  render();
-};
-checkBtn.onclick = checkAnswers;
-nextBtn.onclick = startWord;
-
-modeLessonBtn.onclick = ()=>{
-  state.mode = 'lesson';
-  modeLessonBtn.classList.add('active');
-  modeRandomBtn.classList.remove('active');
-  catSelect.style.display = 'flex';
-  buildQueue();
-  startWord();
-};
-modeRandomBtn.onclick = ()=>{
-  state.mode = 'random';
-  modeRandomBtn.classList.add('active');
-  modeLessonBtn.classList.remove('active');
-  catSelect.style.display = 'none';
-  buildQueue();
-  startWord();
-};
-
-buildCatSelect();
-buildQueue();
-startWord();
+/* ===== 結果 ===== */
+function finish(){
+  const n=records.length, first=records.filter(r=>r.attempts===1).length;
+  const sec=Math.round((Date.now()-startTime)/1000);
+  const total=records.reduce((a,r)=>a+r.attempts,0);
+  $("rScore").textContent=first+" / "+n+" もん 一回で正解";
+  $("rStats").innerHTML=
+    `<div class="stat">一回目の正答率<b>${n?Math.round(first/n*100):0}%</b></div>`+
+    `<div class="stat">ならべた回数（合計）<b>${total}回</b></div>`+
+    `<div class="stat">かかった時間<b>${Math.floor(sec/60)}分${sec%60}秒</b></div>`;
+  const t=$("rTable");
+  t.innerHTML="<tr><th></th><th>ことば</th><th>回数</th><th></th></tr>"+
+    records.map(r=>`<tr><td class="e">${r.emoji}</td><td>${r.word}</td><td>${r.attempts}回</td>`+
+      `<td class="mark ${r.attempts===1?"ok":"ng"}">${r.attempts===1?"◎":"△"}</td></tr>`).join("");
+  show("result");
+}
+$("start").addEventListener("click",startSession);
+$("again").addEventListener("click",startSession);
+$("back").addEventListener("click",()=>show("setup"));
+if(window.speechSynthesis) speechSynthesis.getVoices();
 </script>
 </body>
 </html>
