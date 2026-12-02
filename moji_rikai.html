@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>もじ理解トレーニング</title>
+<style>
+:root{--teal:#1f7a7a;--teal-d:#155a5a;--teal-l:#e3f1f1;--gold:#e0a82e;--slate:#2f3e4e;--bg:#f4f7f7;--ok:#2e9d5b;--ng:#d9534f;--line:#cfdcdc}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--slate);font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Meiryo",sans-serif}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#app{max-width:960px;margin:0 auto;padding:16px;min-height:100%;display:flex;flex-direction:column}
+h1{font-size:1.5rem;margin:8px 0 4px;color:var(--teal-d)}
+.sub{margin:0 0 16px;color:#5b6b7a;font-size:.95rem}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:12px}
+.card h2{font-size:1rem;margin:0 0 10px;color:var(--teal-d)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:48px;min-width:64px;padding:8px 16px;border:2px solid var(--line);border-radius:12px;background:#fff;font-size:1.05rem;color:var(--slate);cursor:pointer;font-family:inherit}
+.chip.on{background:var(--teal);border-color:var(--teal);color:#fff;font-weight:700}
+.note{font-size:.85rem;color:#6b7b8a;margin-top:8px}
+.big{width:100%;min-height:64px;border:none;border-radius:16px;background:var(--gold);color:#3a2a00;font-size:1.4rem;font-weight:800;cursor:pointer;font-family:inherit;margin:8px 0 16px}
+.ghost{min-height:48px;padding:8px 18px;border:2px solid var(--teal);border-radius:12px;background:#fff;color:var(--teal-d);font-size:1rem;font-weight:700;cursor:pointer;font-family:inherit}
+/* play */
+.top{display:flex;align-items:center;gap:12px;padding:4px 0 8px}
+.bar{flex:1;height:10px;background:#dbe6e6;border-radius:6px;overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--teal);width:0}
+.cnt{font-weight:700;min-width:70px;text-align:right}
+.stage{flex:0 0 auto;min-height:190px;display:flex;align-items:center;justify-content:center;gap:16px;background:#fff;border:1px solid var(--line);border-radius:20px;margin-bottom:12px;padding:8px}
+.pic{font-size:min(30vw,9rem);line-height:1.1}
+.spk{width:96px;height:96px;border-radius:50%;border:none;background:var(--teal);color:#fff;font-size:2.6rem;cursor:pointer}
+.spk.small{width:64px;height:64px;font-size:1.7rem}
+.choices{flex:1;display:grid;gap:12px;align-content:stretch}
+.opt{border:3px solid var(--line);border-radius:18px;background:#fff;color:var(--slate);cursor:pointer;display:flex;align-items:center;justify-content:center;min-height:84px;padding:.25em .3em;font-family:inherit;line-height:1.2;font-size:inherit}
+.choices{overflow-y:auto}
+.opt:active{background:var(--teal-l)}
+.opt.ok{background:#dff3e7;border-color:var(--ok);color:#14663a}
+.opt.ng{background:#fbe3e2;border-color:var(--ng);color:#9b2b27}
+.opt[disabled]{cursor:default}
+.next{display:none;margin-top:10px}
+.stat{display:flex;gap:12px;flex-wrap:wrap}
+.stat div{flex:1;min-width:130px;background:var(--teal-l);border-radius:12px;padding:10px;text-align:center}
+.stat b{display:block;font-size:1.6rem;color:var(--teal-d)}
+table{width:100%;border-collapse:collapse;font-size:.95rem}
+td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}
+.gothic{font-family:"Hiragino Sans","Yu Gothic UI",sans-serif}
+.mincho{font-family:"Hiragino Mincho ProN","Yu Mincho",serif}
+.kyokasho{font-family:"UD デジタル 教科書体 N-R","UD Digi Kyokasho N-R","Kyokasho ICA","Hiragino Maru Gothic ProN",sans-serif}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+/* ===== データ: [ひらがな, 漢字(一般的な表記・なければnull), 絵文字] ===== */
+const D=[
+["いぬ","犬","🐶"],["ねこ","猫","🐱"],["うま","馬","🐴"],["うし","牛","🐮"],["ぶた","豚","🐷"],
+["ひつじ","羊","🐑"],["さる","猿","🐵"],["ぞう","象","🐘"],["くま","熊","🐻"],["とり","鳥","🐦"],
+["さかな","魚","🐟"],["かめ","亀","🐢"],["へび",null,"🐍"],["かえる",null,"🐸"],["うさぎ",null,"🐰"],
+["ねずみ",null,"🐭"],["ぱんだ",null,"🐼"],["らいおん",null,"🦁"],["きりん",null,"🦒"],["ぺんぎん",null,"🐧"],
+["りんご",null,"🍎"],["みかん",null,"🍊"],["ばなな",null,"🍌"],["ぶどう",null,"🍇"],["いちご",null,"🍓"],
+["すいか",null,"🍉"],["もも","桃","🍑"],["なし","梨","🍐"],["とまと",null,"🍅"],["たまご","卵","🥚"],
+["ごはん","ご飯","🍚"],["ぱん",null,"🍞"],["けーき",null,"🍰"],["すし","寿司","🍣"],["おにぎり",null,"🍙"],
+["らーめん",null,"🍜"],["ぴざ",null,"🍕"],["かれー",null,"🍛"],["ぎゅうにゅう","牛乳","🥛"],["おちゃ","お茶","🍵"],
+["こーひー",null,"☕"],["みず","水","💧"],["ちーず",null,"🧀"],
+["かさ","傘","☂️"],["くるま","車","🚗"],["ふね","船","🚢"],["ひこうき","飛行機","✈️"],["でんしゃ","電車","🚃"],
+["じてんしゃ","自転車","🚲"],["とけい","時計","⏰"],["めがね","眼鏡","👓"],["くつ","靴","👟"],["ぼうし","帽子","🧢"],
+["かぎ","鍵","🔑"],["はさみ",null,"✂️"],["ほん","本","📖"],["えんぴつ","鉛筆","✏️"],["でんわ","電話","📞"],
+["いえ","家","🏠"],["たいよう","太陽","☀️"],["つき","月","🌙"],["ほし","星","⭐"],["くも","雲","☁️"],
+["あめ","雨","☔"],["やま","山","⛰️"],["うみ","海","🌊"],["さくら","桜","🌸"],["き","木","🌳"],
+["ひ","火","🔥"],["て","手","✋"],["め","目","👁️"],["みみ","耳","👂"],["くち","口","👄"],
+["はな","鼻","👃"],["あし","足","🦶"]
+];
+const kata=h=>h.replace(/[\u3041-\u3096]/g,c=>String.fromCharCode(c.charCodeAt(0)+0x60));
+const SCR={h:"ひらがな",k:"カタカナ",j:"漢字"};
+const txt=(it,s)=>s==="h"?it[0]:s==="k"?kata(it[0]):it[1];
+const has=(it,s)=>s!=="j"||!!it[1];
+
+/* ===== 設定 ===== */
+const DEF={mode:"both",n:3,scripts:["h"],q:20,rate:0.8,fb:"imm",dist:"rand",interval:2,font:"gothic",size:"m"};
+let S=Object.assign({},DEF);
+try{Object.assign(S,JSON.parse(localStorage.getItem("mojiRikai.settings")||"{}"));}catch(e){}
+const P=new URLSearchParams(location.search);
+(function(){ // URLパラメータで臨床設定を固定可能 例: ?go=1&n=3&scripts=h,k&q=30&mode=aud
+  const g=k=>P.get(k);
+  if(g("mode"))S.mode=g("mode"); if(g("n"))S.n=+g("n"); if(g("scripts"))S.scripts=g("scripts").split(",");
+  if(g("q"))S.q=+g("q"); if(g("rate"))S.rate=+g("rate"); if(g("fb"))S.fb=g("fb");
+  if(g("dist"))S.dist=g("dist"); if(g("interval"))S.interval=+g("interval");
+  if(g("font"))S.font=g("font"); if(g("size"))S.size=g("size");
+})();
+const save=()=>{try{localStorage.setItem("mojiRikai.settings",JSON.stringify(S));}catch(e){}};
+const $=s=>document.querySelector(s), app=$("#app");
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a;};
+
+/* ===== 音声 ===== */
+let voice=null;
+function pickVoice(){const v=speechSynthesis.getVoices().filter(x=>/^ja/i.test(x.lang));voice=v.find(x=>/kyoko|o-ren|otoya|google/i.test(x.name))||v[0]||null;}
+if("speechSynthesis" in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice;}
+function say(t){
+  if(!("speechSynthesis" in window))return;
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(t);u.lang="ja-JP";u.rate=S.rate;if(voice)u.voice=voice;
+  speechSynthesis.speak(u);
+}
+
+/* ===== 設定画面 ===== */
+const OPT={
+  mode:[["pic","🖼️ 絵のみ"],["aud","🔊 音声のみ"],["both","🖼️+🔊 絵と音声"]],
+  n:[2,3,4,5,6].map(x=>[x,x+"択"]),
+  q:[5,10,20,30,50].map(x=>[x,x+"問"]),
+  rate:[[0.5,"とてもゆっくり"],[0.65,"ゆっくり"],[0.8,"ふつう"],[1,"はやい"]],
+  fb:[["imm","すぐ正誤を表示"],["none","表示しない(最後に結果)"]],
+  dist:[["rand","ランダム"],["len","文字数が同じ"],["head","語頭の文字が同じ"]],
+  interval:[[0,"タップで次へ"],[1,"1秒"],[2,"2秒"],[3,"3秒"],[5,"5秒"]],
+  font:[["gothic","ゴシック"],["mincho","明朝"],["kyokasho","教科書体"]],
+  size:[["s","小"],["m","中"],["l","大"],["xl","特大"]]
+};
+function chips(key,multi){
+  return `<div class="chips">`+OPT[key].map(([v,l])=>{
+    const on=multi?S[key].includes(v):S[key]===v;
+    return `<button class="chip${on?" on":""}" data-k="${key}" data-v="${v}">${l}</button>`;
+  }).join("")+`</div>`;
+}
+function settings(){
+  const sc=Object.entries(SCR).map(([v,l])=>`<button class="chip${S.scripts.includes(v)?" on":""}" data-k="scripts" data-v="${v}">${l}</button>`).join("");
+  app.innerHTML=`
+  <h1>もじ理解トレーニング</h1>
+  <p class="sub">絵や音声を見聞きして、合う文字を選びます</p>
+  <div class="card"><h2>提示のしかた</h2>${chips("mode")}</div>
+  <div class="card"><h2>文字の種類(複数選ぶと混ざります)</h2><div class="chips">${sc}</div>
+    <div class="note">漢字は一般的な表記のある語だけが出題されます。</div></div>
+  <div class="card"><h2>選択肢の数</h2>${chips("n")}
+    <h2 style="margin-top:12px">紛らわしさ(まちがい選択肢の選び方)</h2>${chips("dist")}</div>
+  <div class="card"><h2>問題数</h2>${chips("q")}</div>
+  <div class="card"><h2>音声の速さ</h2>${chips("rate")}</div>
+  <div class="card"><h2>正誤の表示</h2>${chips("fb")}
+    <h2 style="margin-top:12px">次の問題までの間隔</h2>${chips("interval")}</div>
+  <div class="card"><h2>文字の書体・大きさ</h2>${chips("font")}<div style="height:8px"></div>${chips("size")}
+    <div class="${S.font}" style="margin-top:10px;padding:8px;background:var(--teal-l);border-radius:12px;text-align:center;font-size:${SZ[S.size]}px;line-height:1.25;overflow:hidden;white-space:nowrap">あいう 漢字</div></div>
+  <button class="big" id="go">はじめる</button>
+  <div class="card"><h2>きろく</h2>${historyHTML()}</div>`;
+  app.querySelectorAll(".chip").forEach(b=>b.onclick=()=>{
+    const k=b.dataset.k,raw=b.dataset.v;
+    if(k==="scripts"){
+      const i=S.scripts.indexOf(raw);
+      if(i>=0){if(S.scripts.length>1)S.scripts.splice(i,1);}else S.scripts.push(raw);
+    }else{
+      const o=OPT[k].find(x=>String(x[0])===raw);S[k]=o[0];
+    }
+    save();settings();
+  });
+  $("#go").onclick=start;
+}
+function historyHTML(){
+  let h=[];try{h=JSON.parse(localStorage.getItem("mojiRikai.history")||"[]");}catch(e){}
+  if(!h.length)return `<div class="note">まだ記録がありません。</div>`;
+  return `<table><tr><th>日時</th><th>条件</th><th>正答</th><th>平均反応</th></tr>`+h.slice(-8).reverse().map(r=>
+    `<tr><td>${r.d}</td><td>${r.c}</td><td>${r.ok}/${r.n} (${Math.round(r.ok/r.n*100)}%)</td><td>${r.rt}秒</td></tr>`).join("")+`</table>`;
+}
+
+/* ===== 出題 ===== */
+let Q=[],qi=0,R=[],t0=0,locked=false,timer=null;
+function build(){
+  const queues={};
+  const scriptSeq=[];
+  for(let i=0;i<S.q;i++)scriptSeq.push(S.scripts[i%S.scripts.length]);
+  const seq=shuf(scriptSeq);
+  const used=new Set();
+  const qs=[];
+  for(const s of seq){
+    let q=queues[s];
+    if(!q||!q.length)queues[s]=q=shuf(D.filter(it=>has(it,s)));
+    let target=q.pop();
+    // 直近と同じ語を避ける
+    if(qs.length&&qs[qs.length-1].target===target&&q.length)target=q.pop();
+    const pool=D.filter(it=>has(it,s)&&it!==target&&it[0]!==target[0]);
+    const tt=txt(target,s);
+    let cand=[];
+    if(S.dist==="len")cand=shuf(pool.filter(it=>txt(it,s).length===tt.length));
+    else if(S.dist==="head")cand=shuf(pool.filter(it=>txt(it,s)[0]===tt[0]));
+    const rest=shuf(pool.filter(it=>!cand.includes(it)));
+    const ds=cand.concat(rest).slice(0,S.n-1);
+    const choices=shuf([target].concat(ds)).map(it=>({it,text:txt(it,s)}));
+    qs.push({target,s,choices,ans:tt});
+  }
+  return qs;
+}
+function start(){
+  save();Q=build();qi=0;R=[];
+  if("speechSynthesis" in window){const u=new SpeechSynthesisUtterance("");speechSynthesis.speak(u);} // iOS用のアンロック
+  show();
+}
+const SZ={s:36,m:60,l:96,xl:140}; // 文字サイズ(px)の基準。画面幅に収まる範囲で、この大きさを優先
+const colsFor=()=>(S.n<=3||S.size==="l"||S.size==="xl")?1:2;
+function fontPx(len,n){
+  const cols=colsFor();
+  const avail=(Math.min(innerWidth,960)-32-(cols-1)*12)/cols-28;
+  return Math.max(20,Math.min(SZ[S.size],avail/Math.max(len,1)));
+}
+function show(){
+  if(qi>=Q.length)return finish();
+  const q=Q[qi];locked=false;
+  const showPic=S.mode!=="aud",showSpk=S.mode!=="pic";
+  const cols=colsFor();
+  const maxLen=Math.max(...q.choices.map(c=>c.text.length));
+  const fs=fontPx(maxLen,S.n);
+  app.innerHTML=`
+  <div class="top"><button class="ghost" id="quit" style="min-height:44px;padding:6px 12px">◀ もどる</button><div class="bar"><i style="width:${qi/Q.length*100}%"></i></div><div class="cnt">${qi+1} / ${Q.length}</div></div>
+  <div class="stage">
+    ${showPic?`<div class="pic">${q.target[2]}</div>`:""}
+    ${showSpk?`<button class="spk${showPic?" small":""}" id="spk" aria-label="もう一度聞く">🔊</button>`:""}
+  </div>
+  <div class="choices ${S.font}" style="grid-template-columns:repeat(${cols},1fr);font-size:${fs}px">
+    ${q.choices.map((c,i)=>`<button class="opt" data-i="${i}">${c.text}</button>`).join("")}
+  </div>
+  <div style="text-align:center"><button class="ghost next" id="nx">つぎへ ▶</button></div>`;
+  app.querySelectorAll(".opt").forEach(b=>b.onclick=()=>pick(+b.dataset.i,b));
+  $("#quit").onclick=()=>{
+    if(!confirm("途中でやめて設定画面にもどりますか？\n(この回の記録は保存されません)"))return;
+    clearTimeout(timer);locked=true;
+    if("speechSynthesis" in window)speechSynthesis.cancel();
+    settings();
+  };
+  if(showSpk){$("#spk").onclick=()=>say(q.target[0]);setTimeout(()=>say(q.target[0]),350);}
+  t0=performance.now();
+}
+function pick(i,btn){
+  if(locked)return;locked=true;
+  const q=Q[qi],c=q.choices[i],ok=c.it===q.target,rt=(performance.now()-t0)/1000;
+  R.push({word:q.target[0],s:q.s,ans:q.ans,chosen:c.text,ok,rt});
+  if(S.fb==="imm"){
+    btn.classList.add(ok?"ok":"ng");
+    if(!ok)app.querySelectorAll(".opt").forEach((b,k)=>{if(q.choices[k].it===q.target)b.classList.add("ok");});
+  }else btn.style.borderColor="var(--teal)";
+  app.querySelectorAll(".opt").forEach(b=>b.disabled=true);
+  const go=()=>{clearTimeout(timer);qi++;show();};
+  if(S.interval===0){const nx=$("#nx");nx.style.display="inline-block";nx.onclick=go;}
+  else timer=setTimeout(go,S.interval*1000);
+}
+
+/* ===== 結果 ===== */
+function finish(){
+  speechSynthesis&&speechSynthesis.cancel();
+  const ok=R.filter(r=>r.ok).length,n=R.length;
+  const avg=R.reduce((a,r)=>a+r.rt,0)/n;
+  const by=Object.keys(SCR).filter(s=>R.some(r=>r.s===s)).map(s=>{
+    const rs=R.filter(r=>r.s===s);return `<tr><td>${SCR[s]}</td><td>${rs.filter(r=>r.ok).length}/${rs.length} (${Math.round(rs.filter(r=>r.ok).length/rs.length*100)}%)</td><td>${(rs.reduce((a,r)=>a+r.rt,0)/rs.length).toFixed(1)}秒</td></tr>`;}).join("");
+  const miss=R.filter(r=>!r.ok);
+  const cond=`${S.mode==="pic"?"絵":S.mode==="aud"?"音声":"絵+音声"}・${S.n}択・${S.scripts.map(s=>SCR[s]).join("/")}`;
+  try{
+    const h=JSON.parse(localStorage.getItem("mojiRikai.history")||"[]");
+    const d=new Date();
+    h.push({d:`${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,"0")}`,c:cond,ok,n,rt:avg.toFixed(1)});
+    localStorage.setItem("mojiRikai.history",JSON.stringify(h.slice(-50)));
+  }catch(e){}
+  app.innerHTML=`
+  <h1>おつかれさまでした</h1>
+  <p class="sub">${cond}</p>
+  <div class="card stat">
+    <div><b>${ok} / ${n}</b>正答数</div>
+    <div><b>${Math.round(ok/n*100)}%</b>正答率</div>
+    <div><b>${avg.toFixed(1)}秒</b>平均反応時間</div>
+  </div>
+  <div class="card"><h2>文字の種類ごと</h2><table><tr><th>種類</th><th>正答</th><th>平均反応</th></tr>${by}</table></div>
+  ${miss.length?`<div class="card"><h2>まちがえた語</h2><table><tr><th>正解</th><th>選んだ文字</th></tr>${miss.map(r=>`<tr><td class="${S.font}" style="font-size:1.3rem">${r.ans}</td><td class="${S.font}" style="font-size:1.3rem">${r.chosen}</td></tr>`).join("")}</table></div>`:""}
+  <div style="display:flex;gap:12px;flex-wrap:wrap">
+    <button class="big" style="flex:1" id="again">もう一度</button>
+    <button class="ghost" style="flex:1;min-height:64px" id="back">設定にもどる</button>
+  </div>`;
+  $("#again").onclick=start;$("#back").onclick=settings;
+}
+
+if(P.get("go")==="1")start();else settings();
+</script>
+</body>
+</html>
