@@ -44,7 +44,7 @@
   .progress i{display:block;height:100%;width:0;background:var(--teal);transition:width .3s}
   .count{font-weight:700;min-width:64px;text-align:right}
   .quit{border:2px solid var(--slate-l);background:#fff;border-radius:12px;padding:8px 14px;font-size:15px;color:var(--slate)}
-  .play{display:grid;grid-template-columns:1fr 300px;gap:16px;align-items:start}
+  .play{display:grid;grid-template-columns:1fr 400px;gap:16px;align-items:start}
   .stage{background:var(--card);border-radius:20px;padding:16px;box-shadow:0 2px 8px rgba(51,65,85,.08);text-align:center}
   .pic-wrap{position:relative;display:inline-block}
   .pic{font-size:clamp(96px,20vw,160px);line-height:1.1;
@@ -82,23 +82,25 @@
   .btn.sub{background:#fff;border:2px solid var(--slate-l);color:var(--slate)}
 
   /* hint panel */
-  .hint{background:var(--card);border-radius:20px;padding:14px;box-shadow:0 2px 8px rgba(51,65,85,.08)}
+  .hint{background:var(--card);border-radius:20px;padding:18px;box-shadow:0 2px 8px rgba(51,65,85,.08)}
   .hint-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:8px}
-  .hint-head b{font-size:17px}
+  .hint-head b{font-size:22px}
   .seg{display:flex;border:2px solid var(--slate-l);border-radius:12px;overflow:hidden}
-  .seg button{border:none;background:#fff;padding:8px 10px;font-size:14px;font-weight:600;color:var(--slate)}
+  .seg button{border:none;background:#fff;padding:10px 12px;font-size:17px;font-weight:600;color:var(--slate)}
   .seg button.on{background:var(--gold);color:#3b2a00}
-  .hint-row{display:flex;align-items:center;gap:8px;padding:10px;margin-bottom:8px;border:2px solid var(--slate-l);
+  .hint-row{display:flex;align-items:center;gap:10px;padding:14px;margin-bottom:12px;border:2px solid var(--slate-l);
     border-radius:14px;background:#fcfdfd}
-  .hint-row .no{width:26px;height:26px;border-radius:50%;background:var(--slate);color:#fff;font-size:14px;
+  .hint-row .no{width:34px;height:34px;border-radius:50%;background:var(--slate);color:#fff;font-size:18px;
     display:flex;align-items:center;justify-content:center;flex:none;font-weight:700}
-  .hint-chips{display:flex;gap:6px;flex-wrap:wrap}
-  .hc{min-width:42px;height:42px;padding:0 6px;border-radius:10px;background:var(--gold-l);border:2px solid var(--gold);
-    font-size:22px;font-weight:700;display:flex;align-items:center;justify-content:center;color:#5b4100}
-  .hint-empty{color:#94a3b8;text-align:center;padding:26px 8px;font-size:16px}
-  .hint-cap{font-size:13px;color:#64748b;margin:0 0 8px}
+  .hint-chips{display:flex;gap:6px;flex-wrap:nowrap}
+  .hint-chips.n5 .hc{min-width:44px;height:50px;font-size:26px;padding:0 5px}
+  .hc{min-width:58px;height:58px;padding:0 8px;border-radius:12px;background:var(--gold-l);border:2px solid var(--gold);
+    font-size:32px;font-weight:700;display:flex;align-items:center;justify-content:center;color:#5b4100}
+  .hint-empty{color:#94a3b8;text-align:center;padding:30px 8px;font-size:20px}
+  .hint-cap{font-size:16px;color:#64748b;margin:0 0 8px}
 
-  @media (max-width:760px){
+  @media (max-width:480px){ .hint-chips.n5 .hc{min-width:36px;height:44px;font-size:21px;padding:0 3px} .hint-chips{gap:4px} }
+  @media (max-width:900px){
     .play{grid-template-columns:1fr}
     .speak{right:-52px}
   }
@@ -373,7 +375,7 @@ function renderHint(){
   const mk=(arr,no)=>{
     const r=document.createElement("div"); r.className="hint-row";
     if(no){ const n=document.createElement("div"); n.className="no"; n.textContent=no; r.append(n); }
-    const hc=document.createElement("div"); hc.className="hint-chips";
+    const hc=document.createElement("div"); hc.className="hint-chips"+(arr.length>=5?" n5":"");
     arr.forEach(t=>{ const c=document.createElement("div"); c.className="hc"; c.textContent=t; hc.append(c); });
     r.append(hc); return r;
   };
