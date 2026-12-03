@@ -124,6 +124,8 @@ th{color:var(--muted);font-weight:500}
         <h1>ポイント・ステーション</h1>
         <p class="lead">トンネルから出てくる列車を、同じ色の駅へ届けましょう。分かれ道のマークをタップすると、線路の向きが切りかわります。</p>
         <div class="rows">
+          <div class="row"><div class="name" id="lbl-first">最初の切りかえ<small>トンネルからの距離</small></div><div class="seg" id="seg-first" role="radiogroup" aria-labelledby="lbl-first"></div></div>
+          <div class="row"><div class="name" id="lbl-layout">配置<small>トンネル → 駅</small></div><div class="seg" id="seg-layout" role="radiogroup" aria-labelledby="lbl-layout"></div></div>
           <div class="row"><div class="name" id="lbl-stations">駅の数</div><div class="seg" id="seg-stations" role="radiogroup" aria-labelledby="lbl-stations"></div></div>
           <div class="row"><div class="name" id="lbl-mult">列車の数<small id="totalNote"></small></div><div class="seg" id="seg-mult" role="radiogroup" aria-labelledby="lbl-mult"></div></div>
           <div class="row"><div class="name" id="lbl-speed">列車の速さ</div><div class="seg" id="seg-speed" role="radiogroup" aria-labelledby="lbl-speed"></div></div>
@@ -187,10 +189,14 @@ const C = {};
 ['ground','bed','sleeper','rail','teal','gold','panel','ink','stone','stone-dark','bush'].forEach(k => C[k] = cs.getPropertyValue('--' + k).trim());
 
 /* ---------- settings ---------- */
-const DEF = { stations: 3, mult: 3, speed: 1, interval: 5, hint: 1, marks: 0, sound: 1 };
+const DEF = { first: 1, layout: 0, stations: 3, mult: 3, speed: 1, interval: 5, hint: 1, marks: 0, sound: 1 };
 const S = Object.assign({}, DEF);
-try { const j = JSON.parse(localStorage.getItem('ps_settings') || 'null'); if (j) Object.assign(S, j); } catch (e) {}
+let hadSaved = false;
+try { const j = JSON.parse(localStorage.getItem('ps_settings') || 'null'); if (j) { Object.assign(S, j); hadSaved = true; } } catch (e) {}
+if (!hadSaved && window.innerHeight > window.innerWidth) S.layout = 2;
 const SEGS = [
+  { key: 'first',    vals: [0, 1, 2],      label: v => ['近い', 'ふつう', '遠い'][v] },
+  { key: 'layout',   vals: [0, 1, 2, 3],   label: v => ['左 → 右', '右 → 左', '上 → 下', '下 → 上'][v] },
   { key: 'stations', vals: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], label: v => v + '駅' },
   { key: 'mult',     vals: [2, 3, 4],       label: v => '駅×' + v },
   { key: 'speed',    vals: [0, 1, 2],       label: v => SPEED_LABEL[v] },
@@ -212,7 +218,8 @@ function renderSegs() {
       b.textContent = sg.label(v);
       b.addEventListener('click', () => {
         S[sg.key] = v; saveSettings(); renderSegs();
-        if (sg.key === 'stations' || sg.key === 'mult') { buildWorld(); }
+        if (sg.key === 'stations' || sg.key === 'mult' || sg.key === 'first') { buildWorld(); }
+        if (sg.key === 'layout') resize();
         initAudio();
       });
       box.appendChild(b);
@@ -224,7 +231,6 @@ function renderSegs() {
 /* ---------- helpers ---------- */
 function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 const canvas = $('cv'), ctx = canvas.getContext('2d');
-let rot = 0;
 function rr(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
 function poly(n, r, a0) { for (let i = 0; i < n; i++) { const a = a0 + i * 2 * Math.PI / n; const x = Math.cos(a) * r, y = Math.sin(a) * r; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.closePath(); }
 /* builds the path for mark k; caller fills it (ring uses evenodd) */
@@ -285,7 +291,13 @@ function buildWorld() {
   const gap = Math.min(200, 520 / (N - 1));
   const hh = Math.min(88, gap * .86);
   const levels = Math.ceil(Math.log2(N));
-  const x0 = levels <= 1 ? 330 : levels === 2 ? 280 : 200, x1 = levels <= 1 ? 330 : levels === 2 ? 540 : 740;
+  /* x of the first and last switch columns; 近い/ふつう/遠い moves the first switch relative to the tunnel */
+  const F = [
+    [150, levels <= 1 ? 150 : levels === 2 ? 480 : 700],
+    [levels <= 1 ? 330 : levels === 2 ? 280 : 200, levels <= 1 ? 330 : levels === 2 ? 540 : 740],
+    [levels <= 1 ? 520 : levels === 2 ? 400 : 300, levels <= 1 ? 520 : levels === 2 ? 660 : 780],
+  ][S.first === 0 || S.first === 2 ? S.first : 1];
+  const x0 = F[0], x1 = F[1];
   const step = levels > 1 ? (x1 - x0) / (levels - 1) : 0;
   const leaves = [], nodes = [], edges = [];
   let slot = 0;
@@ -477,16 +489,20 @@ function resize() {
   const r = $('stage').getBoundingClientRect();
   const w = Math.max(1, r.width), h = Math.max(1, r.height);
   view.dpr = Math.min(window.devicePixelRatio || 1, 2);
-  view.w = w; view.h = h; view.portrait = w / h < 1.1;
+  view.w = w; view.h = h; view.portrait = S.layout >= 2;
   const lw = view.portrait ? LH : LW, lh = view.portrait ? LW : LH;
   view.s = Math.min(w / lw, h / lh);
   view.ox = (w - lw * view.s) / 2; view.oy = (h - lh * view.s) / 2;
-  rot = view.portrait ? Math.PI / 2 : 0;
   canvas.width = Math.round(w * view.dpr); canvas.height = Math.round(h * view.dpr);
 }
 function toLayout(px, py) {
   const u = (px - view.ox) / view.s, v = (py - view.oy) / view.s;
-  return view.portrait ? { x: v, y: LH - u } : { x: u, y: v };
+  switch (S.layout) {
+    case 1: return { x: LW - u, y: v };
+    case 2: return { x: v, y: LH - u };
+    case 3: return { x: LW - v, y: LH - u };
+    default: return { x: u, y: v };
+  }
 }
 canvas.addEventListener('pointerdown', e => {
   if (!game || game.state !== 'play') return;
@@ -502,10 +518,23 @@ canvas.addEventListener('pointerdown', e => {
 });
 
 /* ---------- drawing ---------- */
+let baseM = [1, 0, 0, 1, 0, 0];
 function applyTransform() {
-  const d = view.dpr, s = view.s;
-  if (view.portrait) ctx.setTransform(0, d * s, -d * s, 0, d * (view.ox + s * LH), d * view.oy);
-  else ctx.setTransform(d * s, 0, 0, d * s, d * view.ox, d * view.oy);
+  const d = view.dpr, k = view.s, ox = view.ox, oy = view.oy;
+  let m;
+  switch (S.layout) {
+    case 1: m = [-k, 0, 0, k, ox + k * LW, oy]; break;
+    case 2: m = [0, k, -k, 0, ox + k * LH, oy]; break;
+    case 3: m = [0, -k, -k, 0, ox + k * LH, oy + k * LW]; break;
+    default: m = [k, 0, 0, k, ox, oy];
+  }
+  baseM = m.map(v => v * d);
+  ctx.setTransform(baseM[0], baseM[1], baseM[2], baseM[3], baseM[4], baseM[5]);
+}
+/* run fn with an upright, unmirrored frame centred on layout point (x, y) */
+function uprightAt(x, y, fn) {
+  const m = baseM, k = view.dpr * view.s;
+  ctx.save(); ctx.setTransform(k, 0, 0, k, m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]); fn(); ctx.restore();
 }
 function strokePts(pts) { ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]); ctx.stroke(); }
 function drawEdge(e) {
@@ -545,11 +574,8 @@ function drawTrain(t) {
   rr(-32, -15, 64, 30, 9); ctx.lineWidth = 2.5; ctx.strokeStyle = DARK[t.color]; ctx.stroke();
   ctx.fillStyle = 'rgba(255,255,255,.92)'; rr(21, -9, 8, 18, 3); ctx.fill();
   ctx.fillStyle = '#fff3b8'; ctx.beginPath(); ctx.arc(32, 0, 3.4, 0, 7); ctx.fill();
-  if (S.marks) {
-    ctx.save(); ctx.translate(-5, 0); ctx.rotate(-(t.ang + rot));
-    fillSym(t.color, 8, markInk(t.color)); ctx.restore();
-  }
   ctx.restore();
+  if (S.marks) uprightAt(t.x - 5 * Math.cos(t.ang), t.y - 5 * Math.sin(t.ang), () => fillSym(t.color, 8, markInk(t.color)));
 }
 function drawPortal() {
   ctx.save(); ctx.translate(0, world.ty - 300);
@@ -573,8 +599,7 @@ function drawStation(l) {
   ctx.lineWidth = 3 / Math.min(kx, k); rr(0, -44, 112, 88, 12); ctx.strokeStyle = dk; ctx.stroke();
   ctx.restore();
   if (S.marks) {
-    ctx.save(); ctx.translate(l.x + 90 * kx, l.y - 35 * k + (S.stations > 6 ? 35 * k : 0)); ctx.rotate(-rot);
-    fillSym(l.color, Math.min(8, l.h * .28), markInk(l.color)); ctx.restore();
+    uprightAt(l.x + 90 * kx, l.y - 35 * k + (S.stations > 6 ? 35 * k : 0), () => fillSym(l.color, Math.min(8, l.h * .28), markInk(l.color)));
   }
   if (l.flash && l.flash.ok && l.flash.t < .9) {
     const f = l.flash.t / .9;
