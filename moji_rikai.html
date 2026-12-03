@@ -36,16 +36,14 @@ h1{font-size:1.5rem;margin:8px 0 4px;color:var(--teal-d)}
 .opt:active{background:var(--teal-l)}
 .opt.ok{background:#dff3e7;border-color:var(--ok);color:#14663a}
 .opt.ng{background:#fbe3e2;border-color:var(--ng);color:#9b2b27}
-.opt[disabled]{cursor:default}
+.opt.sel{background:var(--teal-l);border-color:var(--teal)}
 .next{display:none;margin-top:10px}
 .stat{display:flex;gap:12px;flex-wrap:wrap}
 .stat div{flex:1;min-width:130px;background:var(--teal-l);border-radius:12px;padding:10px;text-align:center}
 .stat b{display:block;font-size:1.6rem;color:var(--teal-d)}
 table{width:100%;border-collapse:collapse;font-size:.95rem}
 td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}
-.gothic{font-family:"Hiragino Sans","Yu Gothic UI",sans-serif}
-.mincho{font-family:"Hiragino Mincho ProN","Yu Mincho",serif}
-.kyokasho{font-family:"UD デジタル 教科書体 N-R","UD Digi Kyokasho N-R","Kyokasho ICA","Hiragino Maru Gothic ProN",sans-serif}
+.kyokasho{font-family:"UD デジタル 教科書体 N-R","UD Digi Kyokasho N-R","Kyokasho ICA","Klee","Klee Medium","Hiragino Maru Gothic ProN",sans-serif}
 </style>
 </head>
 <body>
@@ -53,30 +51,74 @@ td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}
 <script>
 /* ===== データ: [ひらがな, 漢字(一般的な表記・なければnull), 絵文字] ===== */
 const D=[
+// 動物
 ["いぬ","犬","🐶"],["ねこ","猫","🐱"],["うま","馬","🐴"],["うし","牛","🐮"],["ぶた","豚","🐷"],
 ["ひつじ","羊","🐑"],["さる","猿","🐵"],["ぞう","象","🐘"],["くま","熊","🐻"],["とり","鳥","🐦"],
 ["さかな","魚","🐟"],["かめ","亀","🐢"],["へび",null,"🐍"],["かえる",null,"🐸"],["うさぎ",null,"🐰"],
 ["ねずみ",null,"🐭"],["ぱんだ",null,"🐼"],["らいおん",null,"🦁"],["きりん",null,"🦒"],["ぺんぎん",null,"🐧"],
+["あひる",null,"🦆"],["あり",null,"🐜"],["いか",null,"🦑"],["いるか",null,"🐬"],["いのしし",null,"🐗"],
+["えび",null,"🦐"],["かに",null,"🦀"],["かば",null,"🦛"],["きつね","狐","🦊"],["くじら",null,"🐋"],
+["さめ",null,"🦈"],["さそり",null,"🦂"],["しか","鹿","🦌"],["しまうま",null,"🦓"],["たこ",null,"🐙"],
+["とら","虎","🐯"],["とかげ",null,"🦎"],["にわとり","鶏","🐔"],["はち","蜂","🐝"],["はと","鳩","🕊️"],
+["ひよこ",null,"🐥"],["むし","虫","🐛"],["やぎ",null,"🐐"],["らくだ",null,"🐫"],["りす",null,"🐿️"],
+["ごりら",null,"🦍"],["わに",null,"🐊"],["てんとうむし",null,"🐞"],["くじゃく",null,"🦚"],["こうもり",null,"🦇"],
+// 食べ物
 ["りんご",null,"🍎"],["みかん",null,"🍊"],["ばなな",null,"🍌"],["ぶどう",null,"🍇"],["いちご",null,"🍓"],
 ["すいか",null,"🍉"],["もも","桃","🍑"],["なし","梨","🍐"],["とまと",null,"🍅"],["たまご","卵","🥚"],
 ["ごはん","ご飯","🍚"],["ぱん",null,"🍞"],["けーき",null,"🍰"],["すし","寿司","🍣"],["おにぎり",null,"🍙"],
 ["らーめん",null,"🍜"],["ぴざ",null,"🍕"],["かれー",null,"🍛"],["ぎゅうにゅう","牛乳","🥛"],["おちゃ","お茶","🍵"],
 ["こーひー",null,"☕"],["みず","水","💧"],["ちーず",null,"🧀"],
+["あいす",null,"🍨"],["いも","芋","🍠"],["おかし","お菓子","🍪"],["かぼちゃ","南瓜","🎃"],["きのこ",null,"🍄"],
+["きゅうり",null,"🥒"],["くり","栗","🌰"],["こめ","米","🌾"],["しお","塩","🧂"],["すぷーん",null,"🥄"],
+["たまねぎ","玉ねぎ","🧅"],["とうもろこし",null,"🌽"],["なす",null,"🍆"],["なべ","鍋","🍲"],["なっつ",null,"🥜"],
+["にんじん","人参","🥕"],["にく","肉","🍖"],["にんにく",null,"🧄"],["ぱすた",null,"🍝"],["ぱいなっぷる",null,"🍍"],
+["ひまわり",null,"🌻"],["ふらいぱん",null,"🍳"],["めろん",null,"🍈"],["やさい","野菜","🥦"],["やきとり",null,"🍢"],
+["じゃがいも",null,"🥔"],["れもん",null,"🍋"],["わいん",null,"🍷"],["びーる",null,"🍺"],["どーなつ",null,"🍩"],
+["だんご",null,"🍡"],["そーせーじ",null,"🌭"],["そーだ",null,"🥤"],["べんとう","弁当","🍱"],["ごるふ",null,"⛳"],
+// 物
 ["かさ","傘","☂️"],["くるま","車","🚗"],["ふね","船","🚢"],["ひこうき","飛行機","✈️"],["でんしゃ","電車","🚃"],
 ["じてんしゃ","自転車","🚲"],["とけい","時計","⏰"],["めがね","眼鏡","👓"],["くつ","靴","👟"],["ぼうし","帽子","🧢"],
 ["かぎ","鍵","🔑"],["はさみ",null,"✂️"],["ほん","本","📖"],["えんぴつ","鉛筆","✏️"],["でんわ","電話","📞"],
-["いえ","家","🏠"],["たいよう","太陽","☀️"],["つき","月","🌙"],["ほし","星","⭐"],["くも","雲","☁️"],
+["いえ","家","🏠"],
+["いす","椅子","🪑"],["えき","駅","🚉"],["えいが","映画","🎬"],["えのぐ",null,"🎨"],["おかね","お金","💰"],
+["おふろ","お風呂","🛁"],["おんがく","音楽","🎵"],["おもちゃ",null,"🧸"],["かばん",null,"👜"],["かみ","紙","📄"],
+["かめら",null,"📷"],["きって","切手","✉️"],["きもの","着物","👘"],["くすり","薬","💊"],["けいさつ","警察","👮"],
+["けいたい","携帯","📱"],["さいふ","財布","👛"],["さら","皿","🍽️"],["さんた",null,"🎅"],["しんぶん","新聞","📰"],
+["しんごう","信号","🚦"],["すず","鈴","🔔"],["すかーと",null,"👗"],["せっけん","石鹸","🧼"],["せんろ","線路","🛤️"],
+["たいこ","太鼓","🥁"],["ちず","地図","🗺️"],["ちかてつ","地下鉄","🚇"],["つり","釣り","🎣"],["てれび",null,"📺"],
+["てがみ","手紙","💌"],["てぶくろ","手袋","🧤"],["でんち","電池","🔋"],["でんとう","電灯","💡"],["とびら","扉","🚪"],
+["にほん","日本","🗾"],["はし","箸","🥢"],["はた","旗","🏁"],["はなび","花火","🎆"],
+["ふうせん","風船","🎈"],["ふく","服","👕"],["ふとん","布団","🛏️"],["まいく",null,"🎙️"],["まふらー",null,"🧣"],
+["みせ","店","🏪"],["みち","道","🛣️"],["みずうみ","湖","🏞️"],["やきゅう","野球","⚾"],["もじ","文字","🔤"],
+["らじお",null,"📻"],["らっぱ",null,"📯"],["りぼん",null,"🎀"],["ろうそく",null,"🕯️"],["ろぼっと",null,"🤖"],
+["ろけっと",null,"🚀"],["ぎたー",null,"🎸"],["ぎんこう","銀行","🏦"],["がっこう","学校","🏫"],["びる",null,"🏢"],
+["ぼーる",null,"⚽"],["ぶーつ",null,"👢"],["ねくたい",null,"👔"],["ねじ",null,"🔩"],["ほうき",null,"🧹"],
+["ほね","骨","🦴"],["ぺん",null,"🖊️"],["れんが",null,"🧱"],["びん",null,"🍾"],["がいこつ",null,"💀"],
+// 自然・体
+["たいよう","太陽","☀️"],["つき","月","🌙"],["ほし","星","⭐"],["くも","雲","☁️"],
 ["あめ","雨","☔"],["やま","山","⛰️"],["うみ","海","🌊"],["さくら","桜","🌸"],["き","木","🌳"],
 ["ひ","火","🔥"],["て","手","✋"],["め","目","👁️"],["みみ","耳","👂"],["くち","口","👄"],
-["はな","鼻","👃"],["あし","足","🦶"]
+["はな","鼻","👃"],["あし","足","🦶"],
+["うで","腕","💪"],["うた","歌","🎤"],["うちゅう","宇宙","🌌"],["おに","鬼","👹"],["かみなり","雷","⚡"],
+["かお","顔","🙂"],["かぜ","風","🌬️"],["えがお","笑顔","😀"],["あかちゃん","赤ちゃん","👶"],["こども","子供","🧒"],
+["こおり","氷","🧊"],["さんかく","三角","🔺"],["ちきゅう","地球","🌏"],["つめ","爪","💅"],["たけ","竹","🎋"],
+["たつまき",null,"🌪️"],["にじ","虹","🌈"],["ひと","人","🧑"],["ばら",null,"🌹"],["ばす",null,"🚌"],
+["ゆき","雪","❄️"],["ゆび","指","☝️"],["ゆびわ","指輪","💍"],["ゆめ","夢","💭"],["ゆうひ","夕日","🌅"],
+["ゆげ","湯気","♨️"],["よる","夜","🌃"],["よっと",null,"⛵"],["まんげつ","満月","🌕"],["まる","丸","⭕"],
+["そら","空","🌤️"],["せかい","世界","🌍"],["じんじゃ","神社","⛩️"],["かれんだー",null,"📅"],["すいえい","水泳","🏊"],
+["すいどう","水道","🚰"],["へりこぷたー",null,"🚁"],["のーと",null,"📓"],["めーる",null,"📧"],["ちょう",null,"🦋"]
 ];
 const kata=h=>h.replace(/[\u3041-\u3096]/g,c=>String.fromCharCode(c.charCodeAt(0)+0x60));
 const SCR={h:"ひらがな",k:"カタカナ",j:"漢字"};
 const txt=(it,s)=>s==="h"?it[0]:s==="k"?kata(it[0]):it[1];
 const has=(it,s)=>s!=="j"||!!it[1];
+// 語頭音(第一モーラ。拗音は1モーラとして扱う)
+const mora=h=>{const m=h.match(/^.[ゃゅょ]?/);return m?m[0]:h[0];};
+const headPool=(it,s)=>D.filter(x=>x!==it&&has(x,s)&&x[0]!==it[0]&&txt(x,s)!==txt(it,s)&&mora(x[0])===mora(it[0]));
+const eligible=s=>D.filter(it=>has(it,s)&&headPool(it,s).length>=S.n-1);
 
 /* ===== 設定 ===== */
-const DEF={mode:"both",n:3,scripts:["h"],q:20,rate:0.8,fb:"imm",dist:"rand",interval:2,font:"gothic",size:"m"};
+const DEF={mode:"both",n:3,scripts:["h"],q:20,rate:0.8,fb:"imm",dist:"rand",interval:2,font:"kyokasho",size:"m"};
 let S=Object.assign({},DEF);
 try{Object.assign(S,JSON.parse(localStorage.getItem("mojiRikai.settings")||"{}"));}catch(e){}
 const P=new URLSearchParams(location.search);
@@ -85,7 +127,8 @@ const P=new URLSearchParams(location.search);
   if(g("mode"))S.mode=g("mode"); if(g("n"))S.n=+g("n"); if(g("scripts"))S.scripts=g("scripts").split(",");
   if(g("q"))S.q=+g("q"); if(g("rate"))S.rate=+g("rate"); if(g("fb"))S.fb=g("fb");
   if(g("dist"))S.dist=g("dist"); if(g("interval"))S.interval=+g("interval");
-  if(g("font"))S.font=g("font"); if(g("size"))S.size=g("size");
+  if(g("size"))S.size=g("size");
+  S.font="kyokasho"; // 書体は教科書体で固定
 })();
 const save=()=>{try{localStorage.setItem("mojiRikai.settings",JSON.stringify(S));}catch(e){}};
 const $=s=>document.querySelector(s), app=$("#app");
@@ -111,7 +154,6 @@ const OPT={
   fb:[["imm","すぐ正誤を表示"],["none","表示しない(最後に結果)"]],
   dist:[["rand","ランダム"],["len","文字数が同じ"],["head","語頭の文字が同じ"]],
   interval:[[0,"タップで次へ"],[1,"1秒"],[2,"2秒"],[3,"3秒"],[5,"5秒"]],
-  font:[["gothic","ゴシック"],["mincho","明朝"],["kyokasho","教科書体"]],
   size:[["s","小"],["m","中"],["l","大"],["xl","特大"]]
 };
 function chips(key,multi){
@@ -129,12 +171,12 @@ function settings(){
   <div class="card"><h2>文字の種類(複数選ぶと混ざります)</h2><div class="chips">${sc}</div>
     <div class="note">漢字は一般的な表記のある語だけが出題されます。</div></div>
   <div class="card"><h2>選択肢の数</h2>${chips("n")}
-    <h2 style="margin-top:12px">紛らわしさ(まちがい選択肢の選び方)</h2>${chips("dist")}</div>
+    <h2 style="margin-top:12px">紛らわしさ(まちがい選択肢の選び方)</h2>${chips("dist")}${distHint()}</div>
   <div class="card"><h2>問題数</h2>${chips("q")}</div>
   <div class="card"><h2>音声の速さ</h2>${chips("rate")}</div>
   <div class="card"><h2>正誤の表示</h2>${chips("fb")}
     <h2 style="margin-top:12px">次の問題までの間隔</h2>${chips("interval")}</div>
-  <div class="card"><h2>文字の書体・大きさ</h2>${chips("font")}<div style="height:8px"></div>${chips("size")}
+  <div class="card"><h2>文字の大きさ</h2>${chips("size")}
     <div class="${S.font}" style="margin-top:10px;padding:8px;background:var(--teal-l);border-radius:12px;text-align:center;font-size:${SZ[S.size]}px;line-height:1.25;overflow:hidden;white-space:nowrap">あいう 漢字</div></div>
   <button class="big" id="go">はじめる</button>
   <div class="card"><h2>きろく</h2>${historyHTML()}</div>`;
@@ -149,6 +191,12 @@ function settings(){
     save();settings();
   });
   $("#go").onclick=start;
+}
+function distHint(){
+  if(S.dist!=="head")return "";
+  const t=S.scripts.map(s=>`${SCR[s]} ${eligible(s).length}語`).join("、");
+  const few=S.scripts.some(s=>eligible(s).length<15);
+  return `<div class="note">語頭音が同じ語を${S.n-1}個そろえられる語だけが出題されます。現在の条件で出題できる語：${t}${few?"。<b>少ないため同じ語が繰り返し出ます。選択肢の数を減らすと増えます。</b>":""}</div>`;
 }
 function historyHTML(){
   let h=[];try{h=JSON.parse(localStorage.getItem("mojiRikai.history")||"[]");}catch(e){}
@@ -168,7 +216,11 @@ function build(){
   const qs=[];
   for(const s of seq){
     let q=queues[s];
-    if(!q||!q.length)queues[s]=q=shuf(D.filter(it=>has(it,s)));
+    if(!q||!q.length){
+      let src=D.filter(it=>has(it,s));
+      if(S.dist==="head"){const e=eligible(s);if(e.length)src=e;}
+      queues[s]=q=shuf(src);
+    }
     let target=q.pop();
     // 直近と同じ語を避ける
     if(qs.length&&qs[qs.length-1].target===target&&q.length)target=q.pop();
@@ -176,7 +228,7 @@ function build(){
     const tt=txt(target,s);
     let cand=[];
     if(S.dist==="len")cand=shuf(pool.filter(it=>txt(it,s).length===tt.length));
-    else if(S.dist==="head")cand=shuf(pool.filter(it=>txt(it,s)[0]===tt[0]));
+    else if(S.dist==="head")cand=shuf(headPool(target,s));
     const rest=shuf(pool.filter(it=>!cand.includes(it)));
     const ds=cand.concat(rest).slice(0,S.n-1);
     const choices=shuf([target].concat(ds)).map(it=>({it,text:txt(it,s)}));
@@ -198,7 +250,7 @@ function fontPx(len,n){
 }
 function show(){
   if(qi>=Q.length)return finish();
-  const q=Q[qi];locked=false;
+  const q=Q[qi];locked=false;cur=null;
   const showPic=S.mode!=="aud",showSpk=S.mode!=="pic";
   const cols=colsFor();
   const maxLen=Math.max(...q.choices.map(c=>c.text.length));
@@ -214,27 +266,49 @@ function show(){
   </div>
   <div style="text-align:center"><button class="ghost next" id="nx">つぎへ ▶</button></div>`;
   app.querySelectorAll(".opt").forEach(b=>b.onclick=()=>pick(+b.dataset.i,b));
-  $("#quit").onclick=()=>{
-    if(!confirm("途中でやめて設定画面にもどりますか？\n(この回の記録は保存されません)"))return;
-    clearTimeout(timer);locked=true;
-    if("speechSynthesis" in window)speechSynthesis.cancel();
-    settings();
+  $("#quit").onclick=()=>{            // confirm()はプレビューや一部環境で効かないため、画面内の確認に変更
+    if($("#qdlg"))return;
+    const d=document.createElement("div");d.id="qdlg";
+    d.style.cssText="position:fixed;inset:0;background:rgba(30,40,50,.55);display:flex;align-items:center;justify-content:center;z-index:99;padding:16px";
+    d.innerHTML=`<div style="background:#fff;border-radius:18px;padding:20px;max-width:420px;width:100%;text-align:center">
+      <div style="font-size:1.15rem;font-weight:700;margin-bottom:6px">途中でやめますか？</div>
+      <div class="note" style="margin:0 0 16px">この回の記録は保存されません。</div>
+      <div style="display:flex;gap:12px">
+        <button class="ghost" id="qno" style="flex:1;min-height:56px">つづける</button>
+        <button class="ghost" id="qyes" style="flex:1;min-height:56px;background:var(--teal);color:#fff">設定にもどる</button>
+      </div></div>`;
+    document.body.appendChild(d);
+    $("#qno").onclick=()=>d.remove();
+    $("#qyes").onclick=()=>{
+      d.remove();clearTimeout(timer);locked=true;
+      if("speechSynthesis" in window)speechSynthesis.cancel();
+      settings();
+    };
   };
   if(showSpk){$("#spk").onclick=()=>say(q.target[0]);setTimeout(()=>say(q.target[0]),350);}
   t0=performance.now();
 }
+let cur=null;
 function pick(i,btn){
-  if(locked)return;locked=true;
-  const q=Q[qi],c=q.choices[i],ok=c.it===q.target,rt=(performance.now()-t0)/1000;
-  R.push({word:q.target[0],s:q.s,ans:q.ans,chosen:c.text,ok,rt});
-  if(S.fb==="imm"){
-    btn.classList.add(ok?"ok":"ng");
-    if(!ok)app.querySelectorAll(".opt").forEach((b,k)=>{if(q.choices[k].it===q.target)b.classList.add("ok");});
-  }else btn.style.borderColor="var(--teal)";
-  app.querySelectorAll(".opt").forEach(b=>b.disabled=true);
-  const go=()=>{clearTimeout(timer);qi++;show();};
-  if(S.interval===0){const nx=$("#nx");nx.style.display="inline-block";nx.onclick=go;}
-  else timer=setTimeout(go,S.interval*1000);
+  if(locked)return;
+  const q=Q[qi],c=q.choices[i];
+  if(cur&&cur.i===i)return;                 // 同じ選択肢の再タップは何もしない
+  const ok=c.it===q.target;
+  if(!cur)cur={i,rt:(performance.now()-t0)/1000,changes:0};   // 反応時間は最初のタップ
+  else{cur.i=i;cur.changes++;}
+  cur.ok=ok;cur.chosen=c.text;
+  app.querySelectorAll(".opt").forEach(b=>b.classList.remove("ok","ng","sel"));
+  btn.classList.add(S.fb==="imm"?(ok?"ok":"ng"):"sel");   // まちがいでも正解は示さない(選び直せるように)
+  clearTimeout(timer);
+  if(S.interval===0){const nx=$("#nx");nx.style.display="inline-block";nx.onclick=commit;}
+  else timer=setTimeout(commit,S.interval*1000);          // 最後にタップしてから経過
+}
+function commit(){
+  clearTimeout(timer);
+  if(!cur||locked)return;locked=true;
+  const q=Q[qi];
+  R.push({word:q.target[0],s:q.s,ans:q.ans,chosen:cur.chosen,ok:cur.ok,rt:cur.rt,changes:cur.changes});
+  qi++;show();
 }
 
 /* ===== 結果 ===== */
@@ -258,7 +332,8 @@ function finish(){
   <div class="card stat">
     <div><b>${ok} / ${n}</b>正答数</div>
     <div><b>${Math.round(ok/n*100)}%</b>正答率</div>
-    <div><b>${avg.toFixed(1)}秒</b>平均反応時間</div>
+    <div><b>${avg.toFixed(1)}秒</b>平均反応時間(最初のタップ)</div>
+    <div><b>${R.filter(r=>r.changes>0).length}問</b>回答を変更</div>
   </div>
   <div class="card"><h2>文字の種類ごと</h2><table><tr><th>種類</th><th>正答</th><th>平均反応</th></tr>${by}</table></div>
   ${miss.length?`<div class="card"><h2>まちがえた語</h2><table><tr><th>正解</th><th>選んだ文字</th></tr>${miss.map(r=>`<tr><td class="${S.font}" style="font-size:1.3rem">${r.ans}</td><td class="${S.font}" style="font-size:1.3rem">${r.chosen}</td></tr>`).join("")}</table></div>`:""}
